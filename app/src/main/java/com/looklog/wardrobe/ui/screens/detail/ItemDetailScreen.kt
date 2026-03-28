@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
+import com.looklog.wardrobe.data.entity.ClothingCategory
 import com.looklog.wardrobe.data.entity.ClothingItem
 import com.looklog.wardrobe.ui.theme.*
 import java.io.File
@@ -35,6 +36,18 @@ fun ItemDetailScreen(
     LaunchedEffect(itemId) { viewModel.loadItem(itemId) }
     val item by viewModel.item.collectAsStateWithLifecycle()
     var showDeleteDialog by remember { mutableStateOf(false) }
+    var showEditDialog by remember { mutableStateOf(false) }
+
+    if (showEditDialog && item != null) {
+        EditItemDialog(
+            item = item!!,
+            onDismiss = { showEditDialog = false },
+            onSave = { updated ->
+                viewModel.updateItem(updated)
+                showEditDialog = false
+            }
+        )
+    }
 
     if (showDeleteDialog) {
         AlertDialog(
@@ -63,7 +76,7 @@ fun ItemDetailScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = {}) {
+                    IconButton(onClick = { showEditDialog = true }) {
                         Icon(Icons.Outlined.Edit, contentDescription = "编辑")
                     }
                 },
@@ -269,4 +282,169 @@ fun DetailRow(label: String, value: String) {
         Text(label, style = MaterialTheme.typography.bodyMedium, color = Gray500)
         Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun EditItemDialog(
+    item: ClothingItem,
+    onDismiss: () -> Unit,
+    onSave: (ClothingItem) -> Unit
+) {
+    var name by remember { mutableStateOf(item.name) }
+    var brand by remember { mutableStateOf(item.brand) }
+    var color by remember { mutableStateOf(item.color) }
+    var price by remember { mutableStateOf(if (item.price > 0) item.price.toInt().toString() else "") }
+    var notes by remember { mutableStateOf(item.notes) }
+    var selectedCategory by remember { mutableStateOf(item.category) }
+    var expandedCategory by remember { mutableStateOf(false) }
+    var purchaseDate by remember { mutableStateOf(item.purchaseDate) }
+    var showDatePicker by remember { mutableStateOf(false) }
+
+    val accentGreen = Color(0xFF34C759)
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = accentGreen,
+        focusedLabelColor = accentGreen,
+        cursorColor = accentGreen
+    )
+
+    if (showDatePicker) {
+        val datePickerState = rememberDatePickerState(initialSelectedDateMillis = purchaseDate)
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    datePickerState.selectedDateMillis?.let { purchaseDate = it }
+                    showDatePicker = false
+                }) { Text("确定") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) { Text("取消") }
+            }
+        ) {
+            DatePicker(state = datePickerState)
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("编辑衣物", fontWeight = FontWeight.SemiBold) },
+        text = {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.verticalScroll(rememberScrollState())
+            ) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("名称") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = fieldColors
+                )
+                Box {
+                    OutlinedTextField(
+                        value = selectedCategory.label,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("分类") },
+                        trailingIcon = {
+                            IconButton(onClick = { expandedCategory = true }) {
+                                Icon(Icons.Outlined.ArrowDropDown, contentDescription = null)
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = fieldColors
+                    )
+                    DropdownMenu(
+                        expanded = expandedCategory,
+                        onDismissRequest = { expandedCategory = false }
+                    ) {
+                        ClothingCategory.entries.forEach { cat ->
+                            DropdownMenuItem(
+                                text = { Text(cat.label) },
+                                onClick = {
+                                    selectedCategory = cat
+                                    expandedCategory = false
+                                }
+                            )
+                        }
+                    }
+                }
+                val dateStr = remember(purchaseDate) {
+                    java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
+                        .format(java.util.Date(purchaseDate))
+                }
+                OutlinedTextField(
+                    value = dateStr,
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("购买日期") },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = fieldColors,
+                    trailingIcon = {
+                        IconButton(onClick = { showDatePicker = true }) {
+                            Icon(Icons.Outlined.CalendarMonth, contentDescription = "选择日期",
+                                tint = accentGreen)
+                        }
+                    }
+                )
+                OutlinedTextField(
+                    value = price,
+                    onValueChange = { price = it.filter { c -> c.isDigit() } },
+                    label = { Text("价格（元）") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = fieldColors
+                )
+                OutlinedTextField(
+                    value = brand,
+                    onValueChange = { brand = it },
+                    label = { Text("品牌") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = fieldColors
+                )
+                OutlinedTextField(
+                    value = color,
+                    onValueChange = { color = it },
+                    label = { Text("颜色") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = fieldColors
+                )
+                OutlinedTextField(
+                    value = notes,
+                    onValueChange = { notes = it },
+                    label = { Text("备注") },
+                    maxLines = 3,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = fieldColors
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    if (name.isNotBlank()) {
+                        onSave(
+                            item.copy(
+                                name = name.trim(),
+                                category = selectedCategory,
+                                brand = brand.trim(),
+                                color = color.trim(),
+                                price = price.toDoubleOrNull() ?: item.price,
+                                purchaseDate = purchaseDate,
+                                notes = notes.trim()
+                            )
+                        )
+                    }
+                },
+                colors = ButtonDefaults.textButtonColors(contentColor = accentGreen)
+            ) { Text("保存") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("取消") }
+        }
+    )
 }

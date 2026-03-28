@@ -11,6 +11,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowBackIosNew
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -94,6 +95,27 @@ fun AddItemScreen(
                 var color by remember { mutableStateOf("") }
                 var priceText by remember { mutableStateOf("") }
                 var notes by remember { mutableStateOf("") }
+                var wearCountText by remember { mutableStateOf("0") }
+                var purchaseDate by remember { mutableStateOf(System.currentTimeMillis()) }
+                var showDatePicker by remember { mutableStateOf(false) }
+
+                if (showDatePicker) {
+                    val datePickerState = rememberDatePickerState(initialSelectedDateMillis = purchaseDate)
+                    DatePickerDialog(
+                        onDismissRequest = { showDatePicker = false },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                datePickerState.selectedDateMillis?.let { purchaseDate = it }
+                                showDatePicker = false
+                            }) { Text("确定") }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { showDatePicker = false }) { Text("取消") }
+                        }
+                    ) {
+                        DatePicker(state = datePickerState)
+                    }
+                }
 
                 Column(
                     modifier = Modifier
@@ -121,6 +143,12 @@ fun AddItemScreen(
                         )
                     }
 
+                    val fieldColors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = androidx.compose.ui.graphics.Color(0xFF34C759),
+                        focusedLabelColor = androidx.compose.ui.graphics.Color(0xFF34C759),
+                        cursorColor = androidx.compose.ui.graphics.Color(0xFF34C759)
+                    )
+
                     // Name
                     OutlinedTextField(
                         value = name,
@@ -129,12 +157,47 @@ fun AddItemScreen(
                         placeholder = { Text(category.label) },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
-                        singleLine = true
+                        singleLine = true,
+                        colors = fieldColors
                     )
 
                     // Category selector
-                    Text("品类", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
+                    Text("品类", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface)
                     CategorySelector(selected = category, onSelect = { category = it })
+
+                    // Purchase date — 常用，放前面
+                    val dateStr = remember(purchaseDate) {
+                        java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
+                            .format(java.util.Date(purchaseDate))
+                    }
+                    OutlinedTextField(
+                        value = dateStr,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("购买日期") },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = fieldColors,
+                        trailingIcon = {
+                            IconButton(onClick = { showDatePicker = true }) {
+                                Icon(Icons.Outlined.CalendarMonth, contentDescription = "选择日期",
+                                    tint = androidx.compose.ui.graphics.Color(0xFF34C759))
+                            }
+                        }
+                    )
+
+                    // Wear count — 常用，放前面
+                    OutlinedTextField(
+                        value = wearCountText,
+                        onValueChange = { wearCountText = it.filter { c -> c.isDigit() } },
+                        label = { Text("已穿次数") },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        colors = fieldColors
+                    )
 
                     // Price
                     OutlinedTextField(
@@ -145,7 +208,8 @@ fun AddItemScreen(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
                         singleLine = true,
-                        prefix = { Text("¥") }
+                        prefix = { Text("¥") },
+                        colors = fieldColors
                     )
 
                     // Brand
@@ -155,7 +219,8 @@ fun AddItemScreen(
                         label = { Text("品牌（选填）") },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
-                        singleLine = true
+                        singleLine = true,
+                        colors = fieldColors
                     )
 
                     // Color
@@ -165,7 +230,8 @@ fun AddItemScreen(
                         label = { Text("颜色（选填）") },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
-                        singleLine = true
+                        singleLine = true,
+                        colors = fieldColors
                     )
 
                     // Notes
@@ -175,16 +241,20 @@ fun AddItemScreen(
                         label = { Text("备注（选填）") },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
-                        minLines = 2
+                        minLines = 2,
+                        colors = fieldColors
                     )
 
                     // Save button
                     Button(
                         onClick = {
                             val price = priceText.toDoubleOrNull() ?: 0.0
+                            val wearCount = wearCountText.toIntOrNull() ?: 0
                             viewModel.saveItem(
                                 context, rawImagePath, state.processedBitmap,
                                 name, category, brand, color, price, notes,
+                                wearCount = wearCount,
+                                purchaseDate = purchaseDate,
                                 onSuccess = onSaved
                             )
                         },

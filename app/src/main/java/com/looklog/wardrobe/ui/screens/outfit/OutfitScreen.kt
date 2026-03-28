@@ -195,6 +195,9 @@ fun TimelineOutfitItem(
 ) {
     val date = Date(outfitWithItems.outfit.date)
     val hasPhoto = outfitWithItems.outfit.photoPath.isNotBlank()
+    val dateLabel = remember(outfitWithItems.outfit.date) {
+        SimpleDateFormat("yyyy年M月d日 EEEE", Locale.CHINESE).format(date)
+    }
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.Top
@@ -208,6 +211,15 @@ fun TimelineOutfitItem(
             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
         ) {
             Column(modifier = Modifier.padding(12.dp)) {
+                // 没有照片时在顶部显示日期
+                if (!hasPhoto) {
+                    Text(
+                        text = dateLabel,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Gray500
+                    )
+                    Spacer(Modifier.height(8.dp))
+                }
                 // 今日穿搭大图（如果有）
                 if (hasPhoto) {
                     Box(
@@ -224,6 +236,17 @@ fun TimelineOutfitItem(
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize()
                         )
+                        // 日期标签
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .padding(8.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(Color.Black.copy(alpha = 0.45f))
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Text(dateLabel, style = MaterialTheme.typography.labelSmall, color = Color.White)
+                        }
                         // 点击提示
                         Box(
                             modifier = Modifier

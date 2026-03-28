@@ -12,7 +12,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Sort
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -42,26 +44,86 @@ fun WardrobeScreen(
     val items by viewModel.filteredItems.collectAsStateWithLifecycle()
     val selectedCat by viewModel.selectedCategory.collectAsStateWithLifecycle()
     val allItems by viewModel.allItems.collectAsStateWithLifecycle()
+    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
+    val sortOrder by viewModel.sortOrder.collectAsStateWithLifecycle()
+    var showSearch by remember { mutableStateOf(false) }
+    var showSortMenu by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        "我的衣橱",
-                        style = MaterialTheme.typography.headlineLarge,
-                        fontWeight = FontWeight.Bold
+            if (showSearch) {
+                TopAppBar(
+                    title = {
+                        TextField(
+                            value = searchQuery,
+                            onValueChange = { viewModel.setSearchQuery(it) },
+                            placeholder = { Text("搜索名称、品牌、颜色…") },
+                            singleLine = true,
+                            colors = TextFieldDefaults.colors(
+                                focusedContainerColor = Color.Transparent,
+                                unfocusedContainerColor = Color.Transparent,
+                                focusedIndicatorColor = Color.Transparent,
+                                unfocusedIndicatorColor = Color.Transparent
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = {
+                            showSearch = false
+                            viewModel.setSearchQuery("")
+                        }) {
+                            Icon(Icons.Outlined.Close, contentDescription = "关闭搜索")
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background
                     )
-                },
-                actions = {
-                    IconButton(onClick = {}) {
-                        Icon(Icons.Outlined.Search, contentDescription = "搜索")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
                 )
-            )
+            } else {
+                TopAppBar(
+                    title = {
+                        Text(
+                            "我的衣橱",
+                            style = MaterialTheme.typography.headlineLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                    },
+                    actions = {
+                        IconButton(onClick = { showSearch = true }) {
+                            Icon(Icons.Outlined.Search, contentDescription = "搜索")
+                        }
+                        Box {
+                            IconButton(onClick = { showSortMenu = true }) {
+                                Icon(Icons.Outlined.Sort, contentDescription = "排序")
+                            }
+                            DropdownMenu(
+                                expanded = showSortMenu,
+                                onDismissRequest = { showSortMenu = false }
+                            ) {
+                                SortOrder.entries.forEach { order ->
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                order.label,
+                                                fontWeight = if (sortOrder == order) FontWeight.SemiBold else FontWeight.Normal,
+                                                color = if (sortOrder == order) Color(0xFF34C759) else MaterialTheme.colorScheme.onSurface
+                                            )
+                                        },
+                                        onClick = {
+                                            viewModel.setSortOrder(order)
+                                            showSortMenu = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background
+                    )
+                )
+            }
         },
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
@@ -97,7 +159,8 @@ fun WardrobeScreen(
                     items(items, key = { it.id }) { item ->
                         WardrobeItemCard(
                             item = item,
-                            onClick = { onItemClick(item.id) }
+                            onClick = { onItemClick(item.id) },
+                            onIncrementWear = { viewModel.incrementWear(item.id) }
                         )
                     }
                 }
@@ -201,7 +264,7 @@ fun CategoryTabs(
 }
 
 @Composable
-fun WardrobeItemCard(item: ClothingItem, onClick: () -> Unit) {
+fun WardrobeItemCard(item: ClothingItem, onClick: () -> Unit, onIncrementWear: () -> Unit) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -230,7 +293,7 @@ fun WardrobeItemCard(item: ClothingItem, onClick: () -> Unit) {
             // 信息区
             Column(
                 modifier = Modifier.padding(10.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 Text(
                     text = item.name,
@@ -239,29 +302,50 @@ fun WardrobeItemCard(item: ClothingItem, onClick: () -> Unit) {
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                if (item.price > 0) {
+                    Text(
+                        text = "¥${item.price.toInt()}",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color(0xFF1A73E8)
+                    )
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    if (item.wearCount > 0 && item.price > 0) {
-                        Text(
-                            text = "¥${"%.1f".format(item.costPerWear)}/次",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Gray500
-                        )
-                    } else {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Text(
                             text = "穿了 ${item.wearCount} 次",
                             style = MaterialTheme.typography.labelSmall,
                             color = Gray500
                         )
+                        if (item.wearCount > 0 && item.price > 0) {
+                            Text(
+                                text = "· ¥${"%.1f".format(item.costPerWear)}/次",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Gray500
+                            )
+                        }
                     }
-                    if (item.price > 0) {
-                        Text(
-                            text = "¥${item.price.toInt()}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Gray400
+                    // 加号按钮
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFF34C759))
+                            .clickable(onClick = onIncrementWear),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Outlined.Add,
+                            contentDescription = "记录穿着",
+                            tint = Color.White,
+                            modifier = Modifier.size(16.dp)
                         )
                     }
                 }

@@ -66,6 +66,8 @@ class AddItemViewModel(private val repository: WardrobeRepository) : ViewModel()
         color: String,
         price: Double,
         notes: String,
+        wearCount: Int = 0,
+        purchaseDate: Long = System.currentTimeMillis(),
         onSuccess: () -> Unit
     ) {
         viewModelScope.launch {
@@ -88,8 +90,10 @@ class AddItemViewModel(private val repository: WardrobeRepository) : ViewModel()
                         brand = brand,
                         color = color,
                         price = price,
+                        purchaseDate = purchaseDate,
                         imagePath = processedPath,
                         originalImagePath = rawImagePath,
+                        wearCount = wearCount,
                         notes = notes
                     )
                 )
