@@ -1,0 +1,83 @@
+package com.looklog.wardrobe.ui.screens.outfit
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.looklog.wardrobe.LookLogApp
+import com.looklog.wardrobe.data.WardrobeRepository
+import com.looklog.wardrobe.data.entity.ClothingItem
+import com.looklog.wardrobe.data.entity.OutfitWithItems
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+import java.util.Calendar
+
+class OutfitViewModel(private val repository: WardrobeRepository) : ViewModel() {
+
+    private val _selectedDate = MutableStateFlow(todayMillis())
+    val selectedDate: StateFlow<Long> = _selectedDate.asStateFlow()
+
+    val allItems: StateFlow<List<ClothingItem>> = repository.getAllItems()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val recentOutfits: StateFlow<List<OutfitWithItems>> = repository.getRecentOutfits()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val todayOutfit: StateFlow<OutfitWithItems?> = _selectedDate
+        .flatMapLatest { repository.getOutfitByDate(it) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    private val _selectedItemIds = MutableStateFlow<Set<Long>>(emptySet())
+    val selectedItemIds: StateFlow<Set<Long>> = _selectedItemIds.asStateFlow()
+
+    fun selectDate(millis: Long) {
+        _selectedDate.value = dayStart(millis)
+        _selectedItemIds.value = emptySet()
+    }
+
+    fun toggleItem(id: Long) {
+        _selectedItemIds.value = _selectedItemIds.value.toMutableSet().also {
+            if (it.contains(id)) it.remove(id) else it.add(id)
+        }
+    }
+
+    fun saveOutfit(notes: String = "") = viewModelScope.launch {
+        val date = _selectedDate.value
+        val ids = _selectedItemIds.value.toList()
+        if (ids.isEmpty()) return@launch
+        val existing = todayOutfit.value
+        if (existing != null) {
+            repository.updateOutfit(existing.outfit.id, ids, existing.items.map { it.id }, notes)
+        } else {
+            repository.saveOutfit(date, ids, notes)
+        }
+        _selectedItemIds.value = emptySet()
+    }
+
+    fun deleteOutfit(outfit: OutfitWithItems) = viewModelScope.launch {
+        repository.deleteOutfit(outfit.outfit.id, outfit.items.map { it.id })
+    }
+
+    private fun todayMillis() = dayStart(System.currentTimeMillis())
+
+    private fun dayStart(millis: Long): Long {
+        val cal = Calendar.getInstance().apply {
+            timeInMillis = millis
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        return cal.timeInMillis
+    }
+
+    companion object {
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                val app = (this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as LookLogApp)
+                OutfitViewModel(app.repository)
+            }
+        }
+    }
+}

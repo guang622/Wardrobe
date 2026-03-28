@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+  <!-- Hanger shape -->
+  <path
+      android:fillColor="#000000"
+      android:pathData="M54,20 C54,20 54,15 58,15 C62,15 62,20 62,20 C62,20 70,24 70,24 L54,35 L38,24 C38,24 46,20 54,20Z" />
+  <path
+      android:fillColor="#000000"
+      android:pathData="M20,60 L54,35 L88,60 C88,60 90,65 85,67 L23,67 C18,65 20,60 20,60Z" />
+  <path
+      android:fillColor="#000000"
+      android:pathData="M51,15 h2 v8 h-2 Z" />
+</vector>
