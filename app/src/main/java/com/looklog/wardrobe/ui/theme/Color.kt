@@ -12,7 +12,7 @@ val Gray500 = Color(0xFF8E8E93)
 val Gray700 = Color(0xFF3C3C43)
 val Gray900 = Color(0xFF1C1C1E)
 
-// LookLog accent colors
+// Wardrobe accent colors
 val MintGreen = Color(0xFFF0F5F0)   // 信息卡片背景
 val AccentRed = Color(0xFFFF4D4D)   // 删除按钮
 val AccentOrange = Color(0xFFFF9500) // 断舍离按钮

@@ -187,9 +187,9 @@ MERGED from [com.google.android.odml:image:1.0.0-beta1] C:\Users\Luke.guang\.gra
 	android:allowBackup
 		ADDED from D:\Student\wardrobe-master\app\src\main\AndroidManifest.xml:8:9-36
 	android:theme
-		ADDED from D:\Student\wardrobe-master\app\src\main\AndroidManifest.xml:13:9-45
+		ADDED from D:\Student\wardrobe-master\app\src\main\AndroidManifest.xml:13:9-46
 	android:name
-		ADDED from D:\Student\wardrobe-master\app\src\main\AndroidManifest.xml:7:9-35
+		ADDED from D:\Student\wardrobe-master\app\src\main\AndroidManifest.xml:7:9-36
 activity#com.looklog.wardrobe.MainActivity
 ADDED from D:\Student\wardrobe-master\app\src\main\AndroidManifest.xml:15:9-23:20
 	android:windowSoftInputMode

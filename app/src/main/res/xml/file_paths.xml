@@ -2,4 +2,5 @@
 <paths>
     <cache-path name="camera_photos" path="." />
     <files-path name="wardrobe_images" path="wardrobe/" />
+    <files-path name="outfit_photos" path="outfit_photos/" />
 </paths>

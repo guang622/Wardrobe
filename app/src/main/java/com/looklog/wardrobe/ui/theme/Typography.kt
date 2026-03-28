@@ -5,7 +5,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-val LookLogTypography = Typography(
+val WardrobeTypography = Typography(
     displayLarge  = TextStyle(fontWeight = FontWeight.Bold,   fontSize = 34.sp, lineHeight = 41.sp, letterSpacing = 0.sp),
     displayMedium = TextStyle(fontWeight = FontWeight.Bold,   fontSize = 28.sp, lineHeight = 34.sp, letterSpacing = 0.sp),
     headlineLarge = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 22.sp, lineHeight = 28.sp, letterSpacing = 0.sp),

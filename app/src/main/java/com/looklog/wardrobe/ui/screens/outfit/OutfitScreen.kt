@@ -1,5 +1,8 @@
 package com.looklog.wardrobe.ui.screens.outfit
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -9,9 +12,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -19,15 +20,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.looklog.wardrobe.data.entity.ClothingItem
 import com.looklog.wardrobe.data.entity.OutfitWithItems
 import com.looklog.wardrobe.ui.theme.*
 import java.io.File
+import java.io.FileOutputStream
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -35,15 +39,70 @@ import java.util.*
 @Composable
 fun OutfitScreen(viewModel: OutfitViewModel) {
     val recentOutfits by viewModel.recentOutfits.collectAsStateWithLifecycle()
-    var showAddSheet by remember { mutableStateOf(false) }
     val allItems by viewModel.allItems.collectAsStateWithLifecycle()
     val selectedIds by viewModel.selectedItemIds.collectAsStateWithLifecycle()
+    val outfitPhotoPath by viewModel.outfitPhotoPath.collectAsStateWithLifecycle()
+    val selectedDate by viewModel.selectedDate.collectAsStateWithLifecycle()
+
+    var showAddSheet by remember { mutableStateOf(false) }
+    var showDatePicker by remember { mutableStateOf(false) }
+    var previewImagePath by remember { mutableStateOf<String?>(null) }
+
+    // 日期选择器
+    if (showDatePicker) {
+        val datePickerState = rememberDatePickerState(initialSelectedDateMillis = selectedDate)
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    datePickerState.selectedDateMillis?.let { viewModel.selectDate(it) }
+                    showDatePicker = false
+                }) { Text("确定") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) { Text("取消") }
+            }
+        ) {
+            DatePicker(state = datePickerState)
+        }
+    }
+
+    // 图片全屏预览
+    previewImagePath?.let { path ->
+        Dialog(
+            onDismissRequest = { previewImagePath = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black)
+                    .clickable { previewImagePath = null },
+                contentAlignment = Alignment.Center
+            ) {
+                AsyncImage(
+                    model = if (path.startsWith("/")) File(path) else path,
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize()
+                )
+                IconButton(
+                    onClick = { previewImagePath = null },
+                    modifier = Modifier.align(Alignment.TopEnd).padding(16.dp)
+                ) {
+                    Icon(Icons.Outlined.Close, contentDescription = "关闭", tint = Color.White)
+                }
+            }
+        }
+    }
 
     if (showAddSheet) {
         AddOutfitSheet(
             allItems = allItems,
             selectedIds = selectedIds,
+            outfitPhotoPath = outfitPhotoPath,
             onToggle = { viewModel.toggleItem(it) },
+            onPhotoSelected = { viewModel.setOutfitPhoto(it) },
             onSave = {
                 viewModel.saveOutfit()
                 showAddSheet = false
@@ -57,7 +116,7 @@ fun OutfitScreen(viewModel: OutfitViewModel) {
             TopAppBar(
                 title = { Text("我的穿搭日记", fontWeight = FontWeight.Bold) },
                 actions = {
-                    IconButton(onClick = {}) {
+                    IconButton(onClick = { showDatePicker = true }) {
                         Icon(Icons.Outlined.CalendarMonth, contentDescription = "日历")
                     }
                 },
@@ -69,42 +128,25 @@ fun OutfitScreen(viewModel: OutfitViewModel) {
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-            if (recentOutfits.isEmpty()) {
-                // 空状态 + 今日占位
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp)
-                ) {
-                    item {
-                        TimelineEmptyDay(onAdd = { showAddSheet = true })
-                    }
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp)
+            ) {
+                item {
+                    TimelineEmptyDay(onAdd = { showAddSheet = true })
                 }
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(0.dp)
-                ) {
-                    // 今日空占位（始终显示在顶部）
-                    item {
-                        TimelineEmptyDay(onAdd = { showAddSheet = true })
-                    }
-                    // 历史穿搭记录
-                    items(recentOutfits, key = { it.outfit.id }) { outfitWithItems ->
-                        TimelineOutfitItem(
-                            outfitWithItems = outfitWithItems,
-                            onDelete = { viewModel.deleteOutfit(outfitWithItems) }
-                        )
-                    }
+                items(recentOutfits, key = { it.outfit.id }) { outfitWithItems ->
+                    TimelineOutfitItem(
+                        outfitWithItems = outfitWithItems,
+                        onDelete = { viewModel.deleteOutfit(outfitWithItems) },
+                        onImageClick = { path -> previewImagePath = path }
+                    )
                 }
             }
 
-            // 绿色添加按钮
             FloatingActionButton(
                 onClick = { showAddSheet = true },
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(20.dp),
+                modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp),
                 containerColor = Color(0xFF34C759),
                 contentColor = Color.White,
                 shape = CircleShape,
@@ -119,15 +161,11 @@ fun OutfitScreen(viewModel: OutfitViewModel) {
 @Composable
 fun TimelineEmptyDay(onAdd: () -> Unit) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 0.dp),
+        modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.Top
     ) {
-        // 左侧日期 + 竖线
         TimelineDateColumn(date = Date())
         Spacer(Modifier.width(16.dp))
-        // 空卡片
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -141,30 +179,22 @@ fun TimelineEmptyDay(onAdd: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(
-                    Icons.Outlined.Add,
-                    contentDescription = null,
-                    tint = Color(0xFF34C759),
-                    modifier = Modifier.size(24.dp)
-                )
-                Text(
-                    "记录今日穿搭",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Gray500
-                )
+                Icon(Icons.Outlined.Add, contentDescription = null, tint = Color(0xFF34C759), modifier = Modifier.size(24.dp))
+                Text("记录今日穿搭", style = MaterialTheme.typography.bodyMedium, color = Gray500)
             }
         }
     }
-    // 连接线
     TimelineConnector()
 }
 
 @Composable
 fun TimelineOutfitItem(
     outfitWithItems: OutfitWithItems,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onImageClick: (String) -> Unit
 ) {
     val date = Date(outfitWithItems.outfit.date)
+    val hasPhoto = outfitWithItems.outfit.photoPath.isNotBlank()
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.Top
@@ -178,7 +208,38 @@ fun TimelineOutfitItem(
             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
         ) {
             Column(modifier = Modifier.padding(12.dp)) {
-                // 衣物图片横向列表
+                // 今日穿搭大图（如果有）
+                if (hasPhoto) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(200.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Gray100)
+                            .clickable { onImageClick(outfitWithItems.outfit.photoPath) }
+                    ) {
+                        AsyncImage(
+                            model = File(outfitWithItems.outfit.photoPath),
+                            contentDescription = "今日穿搭",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                        // 点击提示
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(8.dp)
+                                .clip(CircleShape)
+                                .background(Color.Black.copy(alpha = 0.4f))
+                                .padding(6.dp)
+                        ) {
+                            Icon(Icons.Outlined.ZoomIn, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
+
+                // 单品缩略图
                 if (outfitWithItems.items.isNotEmpty()) {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -187,9 +248,10 @@ fun TimelineOutfitItem(
                         outfitWithItems.items.take(4).forEach { item ->
                             Box(
                                 modifier = Modifier
-                                    .size(72.dp)
+                                    .size(64.dp)
                                     .clip(RoundedCornerShape(8.dp))
                                     .background(Gray100)
+                                    .clickable { onImageClick(item.imagePath) }
                             ) {
                                 AsyncImage(
                                     model = File(item.imagePath),
@@ -201,42 +263,24 @@ fun TimelineOutfitItem(
                         }
                         if (outfitWithItems.items.size > 4) {
                             Box(
-                                modifier = Modifier
-                                    .size(72.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(Gray100),
+                                modifier = Modifier.size(64.dp).clip(RoundedCornerShape(8.dp)).background(Gray100),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text(
-                                    "+${outfitWithItems.items.size - 4}",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = Gray500
-                                )
+                                Text("+${outfitWithItems.items.size - 4}", style = MaterialTheme.typography.labelMedium, color = Gray500)
                             }
                         }
                     }
                     Spacer(Modifier.height(8.dp))
                 }
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        "${outfitWithItems.items.size} 件单品",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = Gray500
-                    )
-                    IconButton(
-                        onClick = onDelete,
-                        modifier = Modifier.size(32.dp)
-                    ) {
-                        Icon(
-                            Icons.Outlined.Delete,
-                            contentDescription = "删除",
-                            tint = Gray400,
-                            modifier = Modifier.size(18.dp)
-                        )
+                    Text("${outfitWithItems.items.size} 件单品", style = MaterialTheme.typography.labelMedium, color = Gray500)
+                    IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
+                        Icon(Icons.Outlined.Delete, contentDescription = "删除", tint = Gray400, modifier = Modifier.size(18.dp))
                     }
                 }
             }
@@ -248,23 +292,12 @@ fun TimelineOutfitItem(
 @Composable
 fun TimelineDateColumn(date: Date) {
     val dayFormat = SimpleDateFormat("dd", Locale.getDefault())
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.width(36.dp)
-    ) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(36.dp)) {
         Box(
-            modifier = Modifier
-                .size(36.dp)
-                .clip(CircleShape)
-                .background(MintGreen),
+            modifier = Modifier.size(36.dp).clip(CircleShape).background(MintGreen),
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                dayFormat.format(date),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = Color(0xFF2E7D32)
-            )
+            Text(dayFormat.format(date), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = Color(0xFF2E7D32))
         }
     }
 }
@@ -273,12 +306,7 @@ fun TimelineDateColumn(date: Date) {
 fun TimelineConnector() {
     Row(modifier = Modifier.height(16.dp)) {
         Box(modifier = Modifier.width(36.dp), contentAlignment = Alignment.Center) {
-            Box(
-                modifier = Modifier
-                    .width(2.dp)
-                    .fillMaxHeight()
-                    .background(Gray200)
-            )
+            Box(modifier = Modifier.width(2.dp).fillMaxHeight().background(Gray200))
         }
     }
 }
@@ -288,10 +316,40 @@ fun TimelineConnector() {
 fun AddOutfitSheet(
     allItems: List<ClothingItem>,
     selectedIds: Set<Long>,
+    outfitPhotoPath: String,
     onToggle: (Long) -> Unit,
+    onPhotoSelected: (String) -> Unit,
     onSave: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val context = LocalContext.current
+
+    // 相册选择
+    val galleryLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        uri?.let {
+            // 复制到内部存储
+            val dir = File(context.filesDir, "outfit_photos")
+            dir.mkdirs()
+            val dest = File(dir, "outfit_${System.currentTimeMillis()}.jpg")
+            context.contentResolver.openInputStream(it)?.use { input ->
+                FileOutputStream(dest).use { output -> input.copyTo(output) }
+            }
+            onPhotoSelected(dest.absolutePath)
+        }
+    }
+
+    // 拍照
+    var cameraImageFile by remember { mutableStateOf<File?>(null) }
+    val cameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture()
+    ) { success ->
+        if (success) {
+            cameraImageFile?.absolutePath?.let { onPhotoSelected(it) }
+        }
+    }
+
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
@@ -304,24 +362,79 @@ fun AddOutfitSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("选择今日单品", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text("记录今日穿搭", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 TextButton(
                     onClick = onSave,
-                    enabled = selectedIds.isNotEmpty()
+                    enabled = selectedIds.isNotEmpty() || outfitPhotoPath.isNotBlank()
                 ) {
                     Text("保存", color = Color(0xFF34C759), fontWeight = FontWeight.SemiBold)
                 }
             }
-            Spacer(Modifier.height(16.dp))
-            if (allItems.isEmpty()) {
+
+            Spacer(Modifier.height(12.dp))
+
+            // 照片区域
+            if (outfitPhotoPath.isNotBlank()) {
                 Box(
-                    modifier = Modifier.fillMaxWidth().height(120.dp),
-                    contentAlignment = Alignment.Center
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(180.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Gray100)
                 ) {
+                    AsyncImage(
+                        model = File(outfitPhotoPath),
+                        contentDescription = "穿搭照片",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+            }
+
+            // 拍照 / 相册按钮
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                OutlinedButton(
+                    onClick = {
+                        val dir = File(context.filesDir, "outfit_photos")
+                        dir.mkdirs()
+                        val f = File(dir, "outfit_${System.currentTimeMillis()}.jpg")
+                        cameraImageFile = f
+                        val uri = androidx.core.content.FileProvider.getUriForFile(
+                            context, "${context.packageName}.fileprovider", f
+                        )
+                        cameraLauncher.launch(uri)
+                    },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Icon(Icons.Outlined.CameraAlt, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("拍照")
+                }
+                OutlinedButton(
+                    onClick = { galleryLauncher.launch("image/*") },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Icon(Icons.Outlined.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("相册")
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
+            Text("选择今日单品", style = MaterialTheme.typography.labelMedium, color = Gray500)
+            Spacer(Modifier.height(8.dp))
+
+            if (allItems.isEmpty()) {
+                Box(modifier = Modifier.fillMaxWidth().height(80.dp), contentAlignment = Alignment.Center) {
                     Text("衣橱还没有衣物", color = Gray500)
                 }
             } else {
-                // 2列网格选择
                 val chunked = allItems.chunked(3)
                 chunked.forEach { rowItems ->
                     Row(
@@ -349,12 +462,18 @@ fun AddOutfitSheet(
                                     contentScale = ContentScale.Fit,
                                     modifier = Modifier.fillMaxSize().padding(6.dp)
                                 )
+                                if (selected) {
+                                    Box(
+                                        modifier = Modifier.align(Alignment.TopEnd).padding(4.dp)
+                                            .size(20.dp).clip(CircleShape).background(Color(0xFF34C759)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(Icons.Outlined.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(12.dp))
+                                    }
+                                }
                             }
                         }
-                        // 补齐空格
-                        repeat(3 - rowItems.size) {
-                            Spacer(modifier = Modifier.weight(1f))
-                        }
+                        repeat(3 - rowItems.size) { Spacer(modifier = Modifier.weight(1f)) }
                     }
                 }
             }

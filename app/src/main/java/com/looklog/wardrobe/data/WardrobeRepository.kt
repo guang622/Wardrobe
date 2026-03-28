@@ -36,8 +36,8 @@ class WardrobeRepository(
     fun getRecentOutfits(): Flow<List<OutfitWithItems>> = outfitDao.getRecentOutfits()
     fun getTotalOutfitDays(): Flow<Int> = outfitDao.getTotalOutfitDays()
 
-    suspend fun saveOutfit(date: Long, itemIds: List<Long>, notes: String = "") {
-        val outfitId = outfitDao.insertOutfit(OutfitLog(date = date, notes = notes))
+    suspend fun saveOutfit(date: Long, itemIds: List<Long>, notes: String = "", photoPath: String = "") {
+        val outfitId = outfitDao.insertOutfit(OutfitLog(date = date, notes = notes, photoPath = photoPath))
         itemIds.forEach { clothingId ->
             outfitDao.insertCrossRef(OutfitClothingCrossRef(outfitId, clothingId))
             clothingDao.incrementWearCount(clothingId)

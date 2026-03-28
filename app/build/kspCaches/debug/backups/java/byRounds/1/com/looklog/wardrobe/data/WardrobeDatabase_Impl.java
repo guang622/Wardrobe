@@ -38,15 +38,15 @@ public final class WardrobeDatabase_Impl extends WardrobeDatabase {
   @Override
   @NonNull
   protected SupportSQLiteOpenHelper createOpenHelper(@NonNull final DatabaseConfiguration config) {
-    final SupportSQLiteOpenHelper.Callback _openCallback = new RoomOpenHelper(config, new RoomOpenHelper.Delegate(1) {
+    final SupportSQLiteOpenHelper.Callback _openCallback = new RoomOpenHelper(config, new RoomOpenHelper.Delegate(2) {
       @Override
       public void createAllTables(@NonNull final SupportSQLiteDatabase db) {
         db.execSQL("CREATE TABLE IF NOT EXISTS `clothing_items` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `category` TEXT NOT NULL, `brand` TEXT NOT NULL, `color` TEXT NOT NULL, `price` REAL NOT NULL, `purchaseDate` INTEGER NOT NULL, `imagePath` TEXT NOT NULL, `originalImagePath` TEXT NOT NULL, `wearCount` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `notes` TEXT NOT NULL)");
-        db.execSQL("CREATE TABLE IF NOT EXISTS `outfit_logs` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `date` INTEGER NOT NULL, `notes` TEXT NOT NULL, `createdAt` INTEGER NOT NULL)");
+        db.execSQL("CREATE TABLE IF NOT EXISTS `outfit_logs` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `date` INTEGER NOT NULL, `notes` TEXT NOT NULL, `photoPath` TEXT NOT NULL, `createdAt` INTEGER NOT NULL)");
         db.execSQL("CREATE TABLE IF NOT EXISTS `outfit_clothing` (`outfitId` INTEGER NOT NULL, `clothingId` INTEGER NOT NULL, PRIMARY KEY(`outfitId`, `clothingId`), FOREIGN KEY(`outfitId`) REFERENCES `outfit_logs`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`clothingId`) REFERENCES `clothing_items`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )");
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_outfit_clothing_clothingId` ON `outfit_clothing` (`clothingId`)");
         db.execSQL("CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)");
-        db.execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'e786bebfc7a385e368a78e31e7b9b412')");
+        db.execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '15c8480901f3c2f6b4828a9d3f121b05')");
       }
 
       @Override
@@ -120,10 +120,11 @@ public final class WardrobeDatabase_Impl extends WardrobeDatabase {
                   + " Expected:\n" + _infoClothingItems + "\n"
                   + " Found:\n" + _existingClothingItems);
         }
-        final HashMap<String, TableInfo.Column> _columnsOutfitLogs = new HashMap<String, TableInfo.Column>(4);
+        final HashMap<String, TableInfo.Column> _columnsOutfitLogs = new HashMap<String, TableInfo.Column>(5);
         _columnsOutfitLogs.put("id", new TableInfo.Column("id", "INTEGER", true, 1, null, TableInfo.CREATED_FROM_ENTITY));
         _columnsOutfitLogs.put("date", new TableInfo.Column("date", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
         _columnsOutfitLogs.put("notes", new TableInfo.Column("notes", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
+        _columnsOutfitLogs.put("photoPath", new TableInfo.Column("photoPath", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
         _columnsOutfitLogs.put("createdAt", new TableInfo.Column("createdAt", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
         final HashSet<TableInfo.ForeignKey> _foreignKeysOutfitLogs = new HashSet<TableInfo.ForeignKey>(0);
         final HashSet<TableInfo.Index> _indicesOutfitLogs = new HashSet<TableInfo.Index>(0);
@@ -151,7 +152,7 @@ public final class WardrobeDatabase_Impl extends WardrobeDatabase {
         }
         return new RoomOpenHelper.ValidationResult(true, null);
       }
-    }, "e786bebfc7a385e368a78e31e7b9b412", "ff7326476e750a470a18b5c37c7c80b9");
+    }, "15c8480901f3c2f6b4828a9d3f121b05", "168d1eab30bf0502fb18df0bd644379d");
     final SupportSQLiteOpenHelper.Configuration _sqliteConfig = SupportSQLiteOpenHelper.Configuration.builder(config.context).name(config.name).callback(_openCallback).build();
     final SupportSQLiteOpenHelper _helper = config.sqliteOpenHelperFactory.create(_sqliteConfig);
     return _helper;

@@ -5,7 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.looklog.wardrobe.LookLogApp
+import com.looklog.wardrobe.WardrobeApp
 import com.looklog.wardrobe.data.WardrobeRepository
 import com.looklog.wardrobe.data.entity.ClothingItem
 import com.looklog.wardrobe.data.entity.OutfitWithItems
@@ -31,9 +31,13 @@ class OutfitViewModel(private val repository: WardrobeRepository) : ViewModel() 
     private val _selectedItemIds = MutableStateFlow<Set<Long>>(emptySet())
     val selectedItemIds: StateFlow<Set<Long>> = _selectedItemIds.asStateFlow()
 
+    private val _outfitPhotoPath = MutableStateFlow("")
+    val outfitPhotoPath: StateFlow<String> = _outfitPhotoPath.asStateFlow()
+
     fun selectDate(millis: Long) {
         _selectedDate.value = dayStart(millis)
         _selectedItemIds.value = emptySet()
+        _outfitPhotoPath.value = ""
     }
 
     fun toggleItem(id: Long) {
@@ -42,17 +46,22 @@ class OutfitViewModel(private val repository: WardrobeRepository) : ViewModel() 
         }
     }
 
+    fun setOutfitPhoto(path: String) {
+        _outfitPhotoPath.value = path
+    }
+
     fun saveOutfit(notes: String = "") = viewModelScope.launch {
         val date = _selectedDate.value
         val ids = _selectedItemIds.value.toList()
-        if (ids.isEmpty()) return@launch
+        val photo = _outfitPhotoPath.value
         val existing = todayOutfit.value
         if (existing != null) {
             repository.updateOutfit(existing.outfit.id, ids, existing.items.map { it.id }, notes)
         } else {
-            repository.saveOutfit(date, ids, notes)
+            repository.saveOutfit(date, ids, notes, photo)
         }
         _selectedItemIds.value = emptySet()
+        _outfitPhotoPath.value = ""
     }
 
     fun deleteOutfit(outfit: OutfitWithItems) = viewModelScope.launch {
@@ -75,7 +84,7 @@ class OutfitViewModel(private val repository: WardrobeRepository) : ViewModel() 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
-                val app = (this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as LookLogApp)
+                val app = (this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as WardrobeApp)
                 OutfitViewModel(app.repository)
             }
         }

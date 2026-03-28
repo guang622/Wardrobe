@@ -54,7 +54,7 @@ data class BottomTabItem(
 )
 
 @Composable
-fun LookLogNavGraph() {
+fun WardrobeNavGraph() {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDest = navBackStackEntry?.destination

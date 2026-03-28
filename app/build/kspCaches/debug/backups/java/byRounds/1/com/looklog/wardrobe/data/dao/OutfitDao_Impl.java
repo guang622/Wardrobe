@@ -62,7 +62,7 @@ public final class OutfitDao_Impl implements OutfitDao {
       @Override
       @NonNull
       protected String createQuery() {
-        return "INSERT OR REPLACE INTO `outfit_logs` (`id`,`date`,`notes`,`createdAt`) VALUES (nullif(?, 0),?,?,?)";
+        return "INSERT OR REPLACE INTO `outfit_logs` (`id`,`date`,`notes`,`photoPath`,`createdAt`) VALUES (nullif(?, 0),?,?,?,?)";
       }
 
       @Override
@@ -71,7 +71,8 @@ public final class OutfitDao_Impl implements OutfitDao {
         statement.bindLong(1, entity.getId());
         statement.bindLong(2, entity.getDate());
         statement.bindString(3, entity.getNotes());
-        statement.bindLong(4, entity.getCreatedAt());
+        statement.bindString(4, entity.getPhotoPath());
+        statement.bindLong(5, entity.getCreatedAt());
       }
     };
     this.__insertionAdapterOfOutfitClothingCrossRef = new EntityInsertionAdapter<OutfitClothingCrossRef>(__db) {
@@ -243,6 +244,7 @@ public final class OutfitDao_Impl implements OutfitDao {
             final int _cursorIndexOfId = CursorUtil.getColumnIndexOrThrow(_cursor, "id");
             final int _cursorIndexOfDate = CursorUtil.getColumnIndexOrThrow(_cursor, "date");
             final int _cursorIndexOfNotes = CursorUtil.getColumnIndexOrThrow(_cursor, "notes");
+            final int _cursorIndexOfPhotoPath = CursorUtil.getColumnIndexOrThrow(_cursor, "photoPath");
             final int _cursorIndexOfCreatedAt = CursorUtil.getColumnIndexOrThrow(_cursor, "createdAt");
             final LongSparseArray<ArrayList<ClothingItem>> _collectionItems = new LongSparseArray<ArrayList<ClothingItem>>();
             while (_cursor.moveToNext()) {
@@ -264,9 +266,11 @@ public final class OutfitDao_Impl implements OutfitDao {
               _tmpDate = _cursor.getLong(_cursorIndexOfDate);
               final String _tmpNotes;
               _tmpNotes = _cursor.getString(_cursorIndexOfNotes);
+              final String _tmpPhotoPath;
+              _tmpPhotoPath = _cursor.getString(_cursorIndexOfPhotoPath);
               final long _tmpCreatedAt;
               _tmpCreatedAt = _cursor.getLong(_cursorIndexOfCreatedAt);
-              _tmpOutfit = new OutfitLog(_tmpId,_tmpDate,_tmpNotes,_tmpCreatedAt);
+              _tmpOutfit = new OutfitLog(_tmpId,_tmpDate,_tmpNotes,_tmpPhotoPath,_tmpCreatedAt);
               final ArrayList<ClothingItem> _tmpItemsCollection;
               final long _tmpKey_1;
               _tmpKey_1 = _cursor.getLong(_cursorIndexOfId);
@@ -309,6 +313,7 @@ public final class OutfitDao_Impl implements OutfitDao {
             final int _cursorIndexOfId = CursorUtil.getColumnIndexOrThrow(_cursor, "id");
             final int _cursorIndexOfDate = CursorUtil.getColumnIndexOrThrow(_cursor, "date");
             final int _cursorIndexOfNotes = CursorUtil.getColumnIndexOrThrow(_cursor, "notes");
+            final int _cursorIndexOfPhotoPath = CursorUtil.getColumnIndexOrThrow(_cursor, "photoPath");
             final int _cursorIndexOfCreatedAt = CursorUtil.getColumnIndexOrThrow(_cursor, "createdAt");
             final LongSparseArray<ArrayList<ClothingItem>> _collectionItems = new LongSparseArray<ArrayList<ClothingItem>>();
             while (_cursor.moveToNext()) {
@@ -329,9 +334,11 @@ public final class OutfitDao_Impl implements OutfitDao {
               _tmpDate = _cursor.getLong(_cursorIndexOfDate);
               final String _tmpNotes;
               _tmpNotes = _cursor.getString(_cursorIndexOfNotes);
+              final String _tmpPhotoPath;
+              _tmpPhotoPath = _cursor.getString(_cursorIndexOfPhotoPath);
               final long _tmpCreatedAt;
               _tmpCreatedAt = _cursor.getLong(_cursorIndexOfCreatedAt);
-              _tmpOutfit = new OutfitLog(_tmpId,_tmpDate,_tmpNotes,_tmpCreatedAt);
+              _tmpOutfit = new OutfitLog(_tmpId,_tmpDate,_tmpNotes,_tmpPhotoPath,_tmpCreatedAt);
               final ArrayList<ClothingItem> _tmpItemsCollection;
               final long _tmpKey_1;
               _tmpKey_1 = _cursor.getLong(_cursorIndexOfId);
@@ -373,6 +380,7 @@ public final class OutfitDao_Impl implements OutfitDao {
             final int _cursorIndexOfId = CursorUtil.getColumnIndexOrThrow(_cursor, "id");
             final int _cursorIndexOfDate = CursorUtil.getColumnIndexOrThrow(_cursor, "date");
             final int _cursorIndexOfNotes = CursorUtil.getColumnIndexOrThrow(_cursor, "notes");
+            final int _cursorIndexOfPhotoPath = CursorUtil.getColumnIndexOrThrow(_cursor, "photoPath");
             final int _cursorIndexOfCreatedAt = CursorUtil.getColumnIndexOrThrow(_cursor, "createdAt");
             final LongSparseArray<ArrayList<ClothingItem>> _collectionItems = new LongSparseArray<ArrayList<ClothingItem>>();
             while (_cursor.moveToNext()) {
@@ -394,9 +402,11 @@ public final class OutfitDao_Impl implements OutfitDao {
               _tmpDate = _cursor.getLong(_cursorIndexOfDate);
               final String _tmpNotes;
               _tmpNotes = _cursor.getString(_cursorIndexOfNotes);
+              final String _tmpPhotoPath;
+              _tmpPhotoPath = _cursor.getString(_cursorIndexOfPhotoPath);
               final long _tmpCreatedAt;
               _tmpCreatedAt = _cursor.getLong(_cursorIndexOfCreatedAt);
-              _tmpOutfit = new OutfitLog(_tmpId,_tmpDate,_tmpNotes,_tmpCreatedAt);
+              _tmpOutfit = new OutfitLog(_tmpId,_tmpDate,_tmpNotes,_tmpPhotoPath,_tmpCreatedAt);
               final ArrayList<ClothingItem> _tmpItemsCollection;
               final long _tmpKey_1;
               _tmpKey_1 = _cursor.getLong(_cursorIndexOfId);
