@@ -11,12 +11,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -46,81 +48,152 @@ fun WardrobeScreen(
             TopAppBar(
                 title = {
                     Text(
-                        "衣橱",
+                        "我的衣橱",
                         style = MaterialTheme.typography.headlineLarge,
                         fontWeight = FontWeight.Bold
                     )
+                },
+                actions = {
+                    IconButton(onClick = {}) {
+                        Icon(Icons.Outlined.Search, contentDescription = "搜索")
+                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background
                 )
             )
         },
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = onAddClick,
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-                shape = CircleShape
-            ) {
-                Icon(Icons.Default.Add, contentDescription = "添加衣物")
-            }
-        },
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
-        Column(modifier = Modifier.padding(padding)) {
-            // Category filter row
-            CategoryFilterRow(
-                selected = selectedCat,
-                counts = allItems.groupBy { it.category }.mapValues { it.value.size },
-                onSelect = { viewModel.selectCategory(it) }
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+        ) {
+            // 统计条
+            StatsBar(allItems = allItems)
+
+            // 分类 Tab
+            CategoryTabs(
+                selectedCategory = selectedCat,
+                onCategorySelected = { viewModel.selectCategory(it) }
             )
 
+            // 网格内容
             if (items.isEmpty()) {
-                EmptyWardrobe(modifier = Modifier.fillMaxSize())
+                EmptyWardrobe(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                )
             } else {
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(2),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.weight(1f)
                 ) {
                     items(items, key = { it.id }) { item ->
-                        ClothingCard(item = item, onClick = { onItemClick(item.id) })
+                        WardrobeItemCard(
+                            item = item,
+                            onClick = { onItemClick(item.id) }
+                        )
                     }
-                    item { Spacer(Modifier.height(72.dp)) }
                 }
+            }
+        }
+
+        // 悬浮添加按钮
+        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+            FloatingActionButton(
+                onClick = onAddClick,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(20.dp),
+                containerColor = Color(0xFF34C759),
+                contentColor = Color.White,
+                shape = CircleShape,
+                elevation = FloatingActionButtonDefaults.elevation(4.dp)
+            ) {
+                Icon(Icons.Outlined.Add, contentDescription = "添加衣物", modifier = Modifier.size(28.dp))
             }
         }
     }
 }
 
 @Composable
-fun CategoryFilterRow(
-    selected: ClothingCategory?,
-    counts: Map<ClothingCategory, Int>,
-    onSelect: (ClothingCategory?) -> Unit
-) {
-    LazyRow(
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+fun StatsBar(allItems: List<ClothingItem>) {
+    val totalCount = allItems.size
+    val totalValue = allItems.sumOf { it.price }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item {
-            FilterChip(
-                selected = selected == null,
-                onClick = { onSelect(null) },
-                label = { Text("全部") },
-                shape = RoundedCornerShape(20.dp)
+        // 件数
+        Row(
+            modifier = Modifier
+                .background(Color(0xFFE8F0FE), RoundedCornerShape(20.dp))
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                "↑ $totalCount 件",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = Color(0xFF1A73E8)
             )
         }
-        items(ClothingCategory.values().toList()) { cat ->
-            val count = counts[cat] ?: 0
-            if (count > 0) {
-                FilterChip(
-                    selected = selected == cat,
-                    onClick = { onSelect(cat) },
-                    label = { Text("${cat.label} $count") },
-                    shape = RoundedCornerShape(20.dp)
+        // 总价值
+        Row(
+            modifier = Modifier
+                .background(Color(0xFFFFF8E1), RoundedCornerShape(20.dp))
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                "¥${totalValue.toInt()}",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = Color(0xFFF57F17)
+            )
+        }
+    }
+}
+
+@Composable
+fun CategoryTabs(
+    selectedCategory: ClothingCategory?,
+    onCategorySelected: (ClothingCategory?) -> Unit
+) {
+    val categories = listOf(null) + ClothingCategory.entries
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.padding(bottom = 8.dp)
+    ) {
+        items(categories) { cat ->
+            val isSelected = selectedCategory == cat
+            val label = cat?.label ?: "全部"
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(
+                        if (isSelected) Color(0xFF34C759) else Gray100
+                    )
+                    .clickable { onCategorySelected(cat) }
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (isSelected) Color.White else Gray700
                 )
             }
         }
@@ -128,21 +201,22 @@ fun CategoryFilterRow(
 }
 
 @Composable
-fun ClothingCard(item: ClothingItem, onClick: () -> Unit) {
+fun WardrobeItemCard(item: ClothingItem, onClick: () -> Unit) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Gray100),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column {
+            // 衣物图片
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(1f)
-                    .background(Color.White)
+                    .background(Gray100)
             ) {
                 AsyncImage(
                     model = File(item.imagePath),
@@ -153,29 +227,41 @@ fun ClothingCard(item: ClothingItem, onClick: () -> Unit) {
                         .padding(8.dp)
                 )
             }
-            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+            // 信息区
+            Column(
+                modifier = Modifier.padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
                 Text(
                     text = item.name,
-                    style = MaterialTheme.typography.labelLarge,
+                    style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(Modifier.height(2.dp))
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.fillMaxWidth()
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "穿了 ${item.wearCount} 次",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    if (item.wearCount > 0 && item.price > 0) {
+                        Text(
+                            text = "¥${"%.1f".format(item.costPerWear)}/次",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Gray500
+                        )
+                    } else {
+                        Text(
+                            text = "穿了 ${item.wearCount} 次",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Gray500
+                        )
+                    }
                     if (item.price > 0) {
                         Text(
                             text = "¥${item.price.toInt()}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Gray400
                         )
                     }
                 }

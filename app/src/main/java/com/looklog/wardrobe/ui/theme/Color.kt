@@ -12,6 +12,13 @@ val Gray500 = Color(0xFF8E8E93)
 val Gray700 = Color(0xFF3C3C43)
 val Gray900 = Color(0xFF1C1C1E)
 
+// LookLog accent colors
+val MintGreen = Color(0xFFF0F5F0)   // 信息卡片背景
+val AccentRed = Color(0xFFFF4D4D)   // 删除按钮
+val AccentOrange = Color(0xFFFF9500) // 断舍离按钮
+val AccentBlue = Color(0xFF007AFF)  // 统计条件数
+val AccentYellow = Color(0xFFFFCC00) // 统计总价值
+
 // Category pill accent tones (muted, iOS-style)
 val CategoryTop        = Color(0xFFE8F0FE)
 val CategoryBottom     = Color(0xFFF0E6FF)

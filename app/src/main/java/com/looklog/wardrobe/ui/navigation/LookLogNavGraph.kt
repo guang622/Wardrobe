@@ -9,6 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Checkroom
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -26,23 +27,31 @@ import com.looklog.wardrobe.ui.screens.detail.ItemDetailScreen
 import com.looklog.wardrobe.ui.screens.detail.ItemDetailViewModel
 import com.looklog.wardrobe.ui.screens.outfit.OutfitScreen
 import com.looklog.wardrobe.ui.screens.outfit.OutfitViewModel
+import com.looklog.wardrobe.ui.screens.settings.SettingsScreen
 import com.looklog.wardrobe.ui.screens.stats.StatsScreen
 import com.looklog.wardrobe.ui.screens.stats.StatsViewModel
 import com.looklog.wardrobe.ui.screens.wardrobe.WardrobeScreen
 import com.looklog.wardrobe.ui.screens.wardrobe.WardrobeViewModel
+import androidx.compose.ui.graphics.vector.ImageVector
 
 sealed class Screen(val route: String, val label: String) {
+    object Outfit   : Screen("outfit",   "时间线")
     object Wardrobe : Screen("wardrobe", "衣橱")
-    object Outfit   : Screen("outfit",   "穿搭")
     object Stats    : Screen("stats",    "统计")
+    object Settings : Screen("settings", "设置")
     object Camera   : Screen("camera",   "拍照")
     object AddItem  : Screen("add_item/{imagePath}", "添加")
     object Detail   : Screen("detail/{itemId}", "详情")
 
     companion object {
-        val bottomTabs get() = listOf(Wardrobe, Outfit, Stats)
+        val bottomTabs get() = listOf(Outfit, Wardrobe, Stats, Settings)
     }
 }
+
+data class BottomTabItem(
+    val screen: Screen,
+    val icon: ImageVector
+)
 
 @Composable
 fun LookLogNavGraph() {
@@ -50,34 +59,43 @@ fun LookLogNavGraph() {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDest = navBackStackEntry?.destination
 
-    val showBottomBar = currentDest?.route in listOf(
-        Screen.Wardrobe.route, Screen.Outfit.route, Screen.Stats.route
+    val tabItems = listOf(
+        BottomTabItem(Screen.Outfit,   Icons.Outlined.CalendarMonth),
+        BottomTabItem(Screen.Wardrobe, Icons.Outlined.Checkroom),
+        BottomTabItem(Screen.Stats,    Icons.Outlined.BarChart),
+        BottomTabItem(Screen.Settings, Icons.Outlined.Settings),
     )
+
+    val bottomTabRoutes = Screen.bottomTabs.map { it.route }.toSet()
+    val showBottomBar = currentDest?.route in bottomTabRoutes
 
     Scaffold(
         bottomBar = {
             if (showBottomBar) {
-                NavigationBar(tonalElevation = 0.dp) {
-                    Screen.bottomTabs.forEach { tab ->
-                        val selected = currentDest?.hierarchy?.any { it.route == tab.route } == true
+                NavigationBar(
+                    tonalElevation = 0.dp,
+                    containerColor = MaterialTheme.colorScheme.background
+                ) {
+                    tabItems.forEach { item ->
+                        val selected = currentDest?.hierarchy?.any { it.route == item.screen.route } == true
                         NavigationBarItem(
                             selected = selected,
                             onClick = {
-                                navController.navigate(tab.route) {
+                                navController.navigate(item.screen.route) {
                                     popUpTo(navController.graph.findStartDestination().id) { saveState = true }
                                     launchSingleTop = true
                                     restoreState = true
                                 }
                             },
-                            icon = {
-                                when (tab) {
-                                    Screen.Wardrobe -> Icon(Icons.Outlined.Checkroom, contentDescription = tab.label)
-                                    Screen.Outfit   -> Icon(Icons.Outlined.CalendarMonth, contentDescription = tab.label)
-                                    Screen.Stats    -> Icon(Icons.Outlined.BarChart, contentDescription = tab.label)
-                                    else -> {}
-                                }
-                            },
-                            label = { Text(tab.label) }
+                            icon = { Icon(item.icon, contentDescription = item.screen.label) },
+                            label = { Text(item.screen.label) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.onBackground,
+                                selectedTextColor = MaterialTheme.colorScheme.onBackground,
+                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                indicatorColor = MaterialTheme.colorScheme.background
+                            )
                         )
                     }
                 }
@@ -86,33 +104,38 @@ fun LookLogNavGraph() {
     ) { innerPadding ->
         NavHost(
             navController = navController,
-            startDestination = Screen.Wardrobe.route,
+            startDestination = Screen.Outfit.route,
             modifier = Modifier.padding(innerPadding),
-            enterTransition  = { slideInHorizontally { it } + fadeIn() },
-            exitTransition   = { slideOutHorizontally { -it } + fadeOut() },
-            popEnterTransition  = { slideInHorizontally { -it } + fadeIn() },
-            popExitTransition   = { slideOutHorizontally { it } + fadeOut() }
+            enterTransition = { fadeIn() },
+            exitTransition = { fadeOut() },
+            popEnterTransition = { fadeIn() },
+            popExitTransition = { fadeOut() }
         ) {
-            composable(Screen.Wardrobe.route) {
-                val vm: WardrobeViewModel = viewModel(factory = WardrobeViewModel.Factory)
-                WardrobeScreen(vm, onAddClick = { navController.navigate(Screen.Camera.route) },
-                    onItemClick = { id -> navController.navigate("detail/$id") })
-            }
             composable(Screen.Outfit.route) {
                 val vm: OutfitViewModel = viewModel(factory = OutfitViewModel.Factory)
                 OutfitScreen(vm)
+            }
+            composable(Screen.Wardrobe.route) {
+                val vm: WardrobeViewModel = viewModel(factory = WardrobeViewModel.Factory)
+                WardrobeScreen(
+                    viewModel = vm,
+                    onAddClick = { navController.navigate(Screen.Camera.route) },
+                    onItemClick = { id -> navController.navigate("detail/$id") }
+                )
             }
             composable(Screen.Stats.route) {
                 val vm: StatsViewModel = viewModel(factory = StatsViewModel.Factory)
                 StatsScreen(vm)
             }
+            composable(Screen.Settings.route) {
+                SettingsScreen()
+            }
             composable(Screen.Camera.route) {
+                val vm: AddItemViewModel = viewModel(factory = AddItemViewModel.Factory)
                 CameraScreen(
                     onPhotoCaptured = { path ->
                         val encoded = java.net.URLEncoder.encode(path, "UTF-8")
-                        navController.navigate("add_item/$encoded") {
-                            popUpTo(Screen.Camera.route) { inclusive = true }
-                        }
+                        navController.navigate("add_item/$encoded")
                     },
                     onBack = { navController.popBackStack() }
                 )

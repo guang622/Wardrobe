@@ -1,7 +1,9 @@
 {
   "permissions": {
     "allow": [
-      "WebFetch(domain:www.looklog.vip)"
+      "WebFetch(domain:www.looklog.vip)",
+      "mcp__ide__executeCode",
+      "WebSearch"
     ]
   }
 }

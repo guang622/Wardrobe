@@ -66,9 +66,9 @@ com.looklog.wardrobe.app-ui-graphics-release-64 C:\Users\Luke.guang\.gradle\cach
 com.looklog.wardrobe.app-material-ripple-release-65 C:\Users\Luke.guang\.gradle\caches\transforms-4\f11141737790b4a34f091f79013db652\transformed\material-ripple-release\res
 com.looklog.wardrobe.app-material3-release-66 C:\Users\Luke.guang\.gradle\caches\transforms-4\fbfd58384d2a872ec5408f98ad142627\transformed\material3-release\res
 com.looklog.wardrobe.app-lifecycle-livedata-core-2.7.0-67 C:\Users\Luke.guang\.gradle\caches\transforms-4\fcf1816482ddccc319a131ba5bfbcdda\transformed\lifecycle-livedata-core-2.7.0\res
-com.looklog.wardrobe.app-resValues-68 D:\Wardrobe\app\build\generated\res\resValues\debug
-com.looklog.wardrobe.app-packageDebugResources-69 D:\Wardrobe\app\build\intermediates\incremental\debug\packageDebugResources\merged.dir
-com.looklog.wardrobe.app-packageDebugResources-70 D:\Wardrobe\app\build\intermediates\incremental\debug\packageDebugResources\stripped.dir
-com.looklog.wardrobe.app-debug-71 D:\Wardrobe\app\build\intermediates\merged_res\debug\mergeDebugResources
-com.looklog.wardrobe.app-debug-72 D:\Wardrobe\app\src\debug\res
-com.looklog.wardrobe.app-main-73 D:\Wardrobe\app\src\main\res
+com.looklog.wardrobe.app-resValues-68 D:\Student\wardrobe-master\app\build\generated\res\resValues\debug
+com.looklog.wardrobe.app-packageDebugResources-69 D:\Student\wardrobe-master\app\build\intermediates\incremental\debug\packageDebugResources\merged.dir
+com.looklog.wardrobe.app-packageDebugResources-70 D:\Student\wardrobe-master\app\build\intermediates\incremental\debug\packageDebugResources\stripped.dir
+com.looklog.wardrobe.app-debug-71 D:\Student\wardrobe-master\app\build\intermediates\merged_res\debug\mergeDebugResources
+com.looklog.wardrobe.app-debug-72 D:\Student\wardrobe-master\app\src\debug\res
+com.looklog.wardrobe.app-main-73 D:\Student\wardrobe-master\app\src\main\res

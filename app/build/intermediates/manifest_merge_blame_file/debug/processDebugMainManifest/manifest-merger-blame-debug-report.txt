@@ -9,8 +9,8 @@
 9        android:targetSdkVersion="34" />
 10
 11    <uses-permission android:name="android.permission.CAMERA" />
-11-->D:\Wardrobe\app\src\main\AndroidManifest.xml:4:5-65
-11-->D:\Wardrobe\app\src\main\AndroidManifest.xml:4:22-62
+11-->D:\Student\wardrobe-master\app\src\main\AndroidManifest.xml:4:5-65
+11-->D:\Student\wardrobe-master\app\src\main\AndroidManifest.xml:4:22-62
 12    <!-- For allowlist service -->
 13    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 13-->[com.google.mlkit:vision-internal-vkp:18.2.2] C:\Users\Luke.guang\.gradle\caches\transforms-4\36bf6b54e4c7b128c6fe61124d3ced9b\transformed\vision-internal-vkp-18.2.2\AndroidManifest.xml:7:5-79
@@ -31,60 +31,60 @@
 20-->[androidx.core:core:1.13.0] C:\Users\Luke.guang\.gradle\caches\transforms-4\49d109124f72004a7d1a9db5fcaf5ac9\transformed\core-1.13.0\AndroidManifest.xml:26:22-94
 21
 22    <application
-22-->D:\Wardrobe\app\src\main\AndroidManifest.xml:6:5-35:19
+22-->D:\Student\wardrobe-master\app\src\main\AndroidManifest.xml:6:5-35:19
 23        android:name="com.looklog.wardrobe.LookLogApp"
-23-->D:\Wardrobe\app\src\main\AndroidManifest.xml:7:9-35
+23-->D:\Student\wardrobe-master\app\src\main\AndroidManifest.xml:7:9-35
 24        android:allowBackup="false"
-24-->D:\Wardrobe\app\src\main\AndroidManifest.xml:8:9-36
+24-->D:\Student\wardrobe-master\app\src\main\AndroidManifest.xml:8:9-36
 25        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
 25-->[androidx.core:core:1.13.0] C:\Users\Luke.guang\.gradle\caches\transforms-4\49d109124f72004a7d1a9db5fcaf5ac9\transformed\core-1.13.0\AndroidManifest.xml:28:18-86
 26        android:debuggable="true"
 27        android:extractNativeLibs="false"
 28        android:icon="@mipmap/ic_launcher"
-28-->D:\Wardrobe\app\src\main\AndroidManifest.xml:9:9-43
+28-->D:\Student\wardrobe-master\app\src\main\AndroidManifest.xml:9:9-43
 29        android:label="@string/app_name"
-29-->D:\Wardrobe\app\src\main\AndroidManifest.xml:10:9-41
+29-->D:\Student\wardrobe-master\app\src\main\AndroidManifest.xml:10:9-41
 30        android:roundIcon="@mipmap/ic_launcher_round"
-30-->D:\Wardrobe\app\src\main\AndroidManifest.xml:11:9-54
+30-->D:\Student\wardrobe-master\app\src\main\AndroidManifest.xml:11:9-54
 31        android:supportsRtl="true"
-31-->D:\Wardrobe\app\src\main\AndroidManifest.xml:12:9-35
+31-->D:\Student\wardrobe-master\app\src\main\AndroidManifest.xml:12:9-35
 32        android:theme="@style/Theme.LookLog" >
-32-->D:\Wardrobe\app\src\main\AndroidManifest.xml:13:9-45
+32-->D:\Student\wardrobe-master\app\src\main\AndroidManifest.xml:13:9-45
 33        <activity
-33-->D:\Wardrobe\app\src\main\AndroidManifest.xml:15:9-23:20
+33-->D:\Student\wardrobe-master\app\src\main\AndroidManifest.xml:15:9-23:20
 34            android:name="com.looklog.wardrobe.MainActivity"
-34-->D:\Wardrobe\app\src\main\AndroidManifest.xml:16:13-41
+34-->D:\Student\wardrobe-master\app\src\main\AndroidManifest.xml:16:13-41
 35            android:exported="true"
-35-->D:\Wardrobe\app\src\main\AndroidManifest.xml:17:13-36
+35-->D:\Student\wardrobe-master\app\src\main\AndroidManifest.xml:17:13-36
 36            android:windowSoftInputMode="adjustResize" >
-36-->D:\Wardrobe\app\src\main\AndroidManifest.xml:18:13-55
+36-->D:\Student\wardrobe-master\app\src\main\AndroidManifest.xml:18:13-55
 37            <intent-filter>
-37-->D:\Wardrobe\app\src\main\AndroidManifest.xml:19:13-22:29
+37-->D:\Student\wardrobe-master\app\src\main\AndroidManifest.xml:19:13-22:29
 38                <action android:name="android.intent.action.MAIN" />
-38-->D:\Wardrobe\app\src\main\AndroidManifest.xml:20:17-69
-38-->D:\Wardrobe\app\src\main\AndroidManifest.xml:20:25-66
+38-->D:\Student\wardrobe-master\app\src\main\AndroidManifest.xml:20:17-69
+38-->D:\Student\wardrobe-master\app\src\main\AndroidManifest.xml:20:25-66
 39
 40                <category android:name="android.intent.category.LAUNCHER" />
-40-->D:\Wardrobe\app\src\main\AndroidManifest.xml:21:17-77
-40-->D:\Wardrobe\app\src\main\AndroidManifest.xml:21:27-74
+40-->D:\Student\wardrobe-master\app\src\main\AndroidManifest.xml:21:17-77
+40-->D:\Student\wardrobe-master\app\src\main\AndroidManifest.xml:21:27-74
 41            </intent-filter>
 42        </activity>
 43
 44        <provider
 45            android:name="androidx.core.content.FileProvider"
-45-->D:\Wardrobe\app\src\main\AndroidManifest.xml:26:13-62
+45-->D:\Student\wardrobe-master\app\src\main\AndroidManifest.xml:26:13-62
 46            android:authorities="com.looklog.wardrobe.fileprovider"
-46-->D:\Wardrobe\app\src\main\AndroidManifest.xml:27:13-64
+46-->D:\Student\wardrobe-master\app\src\main\AndroidManifest.xml:27:13-64
 47            android:exported="false"
-47-->D:\Wardrobe\app\src\main\AndroidManifest.xml:28:13-37
+47-->D:\Student\wardrobe-master\app\src\main\AndroidManifest.xml:28:13-37
 48            android:grantUriPermissions="true" >
-48-->D:\Wardrobe\app\src\main\AndroidManifest.xml:29:13-47
+48-->D:\Student\wardrobe-master\app\src\main\AndroidManifest.xml:29:13-47
 49            <meta-data
-49-->D:\Wardrobe\app\src\main\AndroidManifest.xml:30:13-32:54
+49-->D:\Student\wardrobe-master\app\src\main\AndroidManifest.xml:30:13-32:54
 50                android:name="android.support.FILE_PROVIDER_PATHS"
-50-->D:\Wardrobe\app\src\main\AndroidManifest.xml:31:17-67
+50-->D:\Student\wardrobe-master\app\src\main\AndroidManifest.xml:31:17-67
 51                android:resource="@xml/file_paths" />
-51-->D:\Wardrobe\app\src\main\AndroidManifest.xml:32:17-51
+51-->D:\Student\wardrobe-master\app\src\main\AndroidManifest.xml:32:17-51
 52        </provider>
 53
 54        <activity
