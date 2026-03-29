@@ -3,6 +3,14 @@ package com.looklog.wardrobe.data.entity
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
+enum class Season(val label: String) {
+    SPRING("春"),
+    SUMMER("夏"),
+    AUTUMN("秋"),
+    WINTER("冬"),
+    ALL("四季")
+}
+
 enum class ClothingCategory(val label: String) {
     TOP("上衣"),
     BOTTOM("裤子"),
@@ -22,7 +30,6 @@ data class ClothingItem(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
     val category: ClothingCategory,
-    val brand: String = "",
     val color: String = "",
     val price: Double = 0.0,
     val purchaseDate: Long = System.currentTimeMillis(),
@@ -30,7 +37,8 @@ data class ClothingItem(
     val originalImagePath: String,   // path to original photo
     val wearCount: Int = 0,
     val createdAt: Long = System.currentTimeMillis(),
-    val notes: String = ""
+    val notes: String = "",
+    val season: Season = Season.ALL
 ) {
     val costPerWear: Double
         get() = if (wearCount == 0) price else price / wearCount

@@ -9,7 +9,11 @@ import com.looklog.wardrobe.WardrobeApp
 import com.looklog.wardrobe.data.WardrobeRepository
 import com.looklog.wardrobe.data.entity.ClothingCategory
 import com.looklog.wardrobe.data.entity.ClothingItem
+import com.looklog.wardrobe.data.entity.OutfitWithItems
 import kotlinx.coroutines.flow.*
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 data class StatsUiState(
     val totalItems: Int = 0,
@@ -19,7 +23,8 @@ data class StatsUiState(
     val avgCostPerWear: Double = 0.0,
     val mostWorn: List<ClothingItem> = emptyList(),
     val leastWorn: List<ClothingItem> = emptyList(),
-    val categoryBreakdown: Map<ClothingCategory, Int> = emptyMap()
+    val categoryBreakdown: Map<ClothingCategory, Int> = emptyMap(),
+    val monthlyOutfits: List<Pair<String, Int>> = emptyList()
 )
 
 private data class CounterState(
@@ -54,9 +59,18 @@ class StatsViewModel(private val repository: WardrobeRepository) : ViewModel() {
         ListState(most, least, all)
     }
 
-    val uiState: StateFlow<StatsUiState> = combine(counters, lists) { c, l ->
+    private val allOutfits: Flow<List<OutfitWithItems>> = repository.getAllOutfitsWithItems()
+
+    val uiState: StateFlow<StatsUiState> = combine(counters, lists, allOutfits) { c, l, outfits ->
         val breakdown = l.allItems.groupBy { it.category }.mapValues { it.value.size }
         val avgCostPerWear = if (c.totalWears > 0) c.totalValue / c.totalWears else 0.0
+        val monthFmt = SimpleDateFormat("yyyy年M月", Locale.CHINESE)
+        val monthlyOutfits = outfits
+            .groupBy { monthFmt.format(Date(it.outfit.date)) }
+            .entries
+            .sortedBy { it.key }
+            .takeLast(6)
+            .map { Pair(it.key.removePrefix(it.key.substringBefore("年") + "年"), it.value.size) }
         StatsUiState(
             totalItems = c.totalItems,
             totalValue = c.totalValue,
@@ -65,7 +79,8 @@ class StatsViewModel(private val repository: WardrobeRepository) : ViewModel() {
             avgCostPerWear = avgCostPerWear,
             mostWorn = l.mostWorn,
             leastWorn = l.leastWorn,
-            categoryBreakdown = breakdown
+            categoryBreakdown = breakdown,
+            monthlyOutfits = monthlyOutfits
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), StatsUiState())
 

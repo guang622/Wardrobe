@@ -24,7 +24,12 @@ class OutfitViewModel(private val repository: WardrobeRepository) : ViewModel() 
     val recentOutfits: StateFlow<List<OutfitWithItems>> = repository.getRecentOutfits()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val todayOutfit: StateFlow<OutfitWithItems?> = _selectedDate
+    // 真实今天的记录，控制「今日空记录」入口的显示
+    val todayOutfit: StateFlow<OutfitWithItems?> = repository.getOutfitByDate(todayMillis())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    // 选中日期的记录，用于保存时判断新建/更新
+    val selectedDateOutfit: StateFlow<OutfitWithItems?> = _selectedDate
         .flatMapLatest { repository.getOutfitByDate(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
@@ -33,6 +38,21 @@ class OutfitViewModel(private val repository: WardrobeRepository) : ViewModel() 
 
     private val _outfitPhotoPath = MutableStateFlow("")
     val outfitPhotoPath: StateFlow<String> = _outfitPhotoPath.asStateFlow()
+
+    private val _editingOutfit = MutableStateFlow<OutfitWithItems?>(null)
+    val editingOutfit: StateFlow<OutfitWithItems?> = _editingOutfit.asStateFlow()
+
+    fun startEdit(outfit: OutfitWithItems) {
+        _editingOutfit.value = outfit
+        _selectedItemIds.value = outfit.items.map { it.id }.toSet()
+        _outfitPhotoPath.value = outfit.outfit.photoPath
+    }
+
+    fun cancelEdit() {
+        _editingOutfit.value = null
+        _selectedItemIds.value = emptySet()
+        _outfitPhotoPath.value = ""
+    }
 
     fun selectDate(millis: Long) {
         _selectedDate.value = dayStart(millis)
@@ -51,14 +71,20 @@ class OutfitViewModel(private val repository: WardrobeRepository) : ViewModel() 
     }
 
     fun saveOutfit(notes: String = "") = viewModelScope.launch {
-        val date = _selectedDate.value
         val ids = _selectedItemIds.value.toList()
         val photo = _outfitPhotoPath.value
-        val existing = todayOutfit.value
-        if (existing != null) {
-            repository.updateOutfit(existing.outfit.id, ids, existing.items.map { it.id }, notes)
+        val editing = _editingOutfit.value
+        if (editing != null) {
+            repository.updateOutfit(editing.outfit.id, ids, editing.items.map { it.id }, notes, photo, editing.outfit.date)
+            _editingOutfit.value = null
         } else {
-            repository.saveOutfit(date, ids, notes, photo)
+            val date = _selectedDate.value
+            val existing = selectedDateOutfit.value
+            if (existing != null) {
+                repository.updateOutfit(existing.outfit.id, ids, existing.items.map { it.id }, notes, photo, date)
+            } else {
+                repository.saveOutfit(date, ids, notes, photo)
+            }
         }
         _selectedItemIds.value = emptySet()
         _outfitPhotoPath.value = ""

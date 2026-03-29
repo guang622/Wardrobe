@@ -14,6 +14,7 @@ import com.looklog.wardrobe.data.entity.ClothingCategory
 import com.looklog.wardrobe.data.entity.ClothingItem
 import com.looklog.wardrobe.data.entity.OutfitClothingCrossRef
 import com.looklog.wardrobe.data.entity.OutfitLog
+import com.looklog.wardrobe.data.entity.Season
 
 class Converters {
     @TypeConverter
@@ -21,6 +22,12 @@ class Converters {
 
     @TypeConverter
     fun toCategory(value: String): ClothingCategory = ClothingCategory.valueOf(value)
+
+    @TypeConverter
+    fun fromSeason(value: Season): String = value.name
+
+    @TypeConverter
+    fun toSeason(value: String): Season = runCatching { Season.valueOf(value) }.getOrDefault(Season.ALL)
 }
 
 @Database(
@@ -29,7 +36,7 @@ class Converters {
         OutfitLog::class,
         OutfitClothingCrossRef::class
     ],
-    version = 2,
+    version = 4,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -46,13 +53,47 @@ abstract class WardrobeDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE clothing_items ADD COLUMN season TEXT NOT NULL DEFAULT 'ALL'")
+            }
+        }
+
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE clothing_items_new (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        name TEXT NOT NULL,
+                        category TEXT NOT NULL,
+                        color TEXT NOT NULL DEFAULT '',
+                        price REAL NOT NULL DEFAULT 0.0,
+                        purchaseDate INTEGER NOT NULL,
+                        imagePath TEXT NOT NULL,
+                        originalImagePath TEXT NOT NULL,
+                        wearCount INTEGER NOT NULL DEFAULT 0,
+                        createdAt INTEGER NOT NULL,
+                        notes TEXT NOT NULL DEFAULT '',
+                        season TEXT NOT NULL DEFAULT 'ALL'
+                    )
+                """.trimIndent())
+                db.execSQL("""
+                    INSERT INTO clothing_items_new
+                    SELECT id, name, category, color, price, purchaseDate, imagePath, originalImagePath, wearCount, createdAt, notes, season
+                    FROM clothing_items
+                """.trimIndent())
+                db.execSQL("DROP TABLE clothing_items")
+                db.execSQL("ALTER TABLE clothing_items_new RENAME TO clothing_items")
+            }
+        }
+
         fun getInstance(context: Context): WardrobeDatabase =
             INSTANCE ?: synchronized(this) {
                 Room.databaseBuilder(
                     context.applicationContext,
                     WardrobeDatabase::class.java,
                     "looklog.db"
-                ).addMigrations(MIGRATION_1_2).build().also { INSTANCE = it }
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build().also { INSTANCE = it }
             }
     }
 }

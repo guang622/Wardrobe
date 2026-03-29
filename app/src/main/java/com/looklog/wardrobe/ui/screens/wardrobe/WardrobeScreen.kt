@@ -1,7 +1,10 @@
 package com.looklog.wardrobe.ui.screens.wardrobe
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -17,6 +20,8 @@ import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.FlashOn
 import androidx.compose.material.icons.outlined.Sort
 import androidx.compose.material3.*
@@ -35,6 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.res.painterResource
 import coil.compose.AsyncImage
 import com.looklog.wardrobe.data.entity.ClothingCategory
 import com.looklog.wardrobe.data.entity.ClothingItem
@@ -54,12 +60,27 @@ fun WardrobeScreen(
 ) {
     val items by viewModel.filteredItems.collectAsStateWithLifecycle()
     val selectedCat by viewModel.selectedCategory.collectAsStateWithLifecycle()
+    val selectedSeason by viewModel.selectedSeason.collectAsStateWithLifecycle()
     val allItems by viewModel.allItems.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val sortOrder by viewModel.sortOrder.collectAsStateWithLifecycle()
     val batchProgress by viewModel.batchProgress.collectAsStateWithLifecycle()
+    val selectedIds by viewModel.selectedIds.collectAsStateWithLifecycle()
+    val isSelecting = selectedIds.isNotEmpty()
     var showSearch by remember { mutableStateOf(false) }
     var showSortMenu by remember { mutableStateOf(false) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    var lastBatchTotal by remember { mutableStateOf(0) }
+
+    LaunchedEffect(batchProgress) {
+        if (batchProgress != null) {
+            lastBatchTotal = batchProgress!!.total
+        } else if (lastBatchTotal > 0) {
+            snackbarHostState.showSnackbar("已成功导入 $lastBatchTotal 件衣物")
+            lastBatchTotal = 0
+        }
+    }
     var showAddSheet by remember { mutableStateOf(false) }
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -98,6 +119,27 @@ fun WardrobeScreen(
             }
             viewModel.batchImport(context, paths)
         }
+    }
+
+    // 批量删除确认弹窗
+    if (showDeleteConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            title = { Text("删除确认") },
+            text = { Text("确定要删除选中的 ${selectedIds.size} 件衣物吗？删除后无法恢复。") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.deleteSelected()
+                        showDeleteConfirm = false
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFFE53935))
+                ) { Text("删除") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm = false }) { Text("取消") }
+            }
+        )
     }
 
     // 批量导入进度对话框
@@ -151,6 +193,10 @@ fun WardrobeScreen(
                     selectedCategory = selectedCat,
                     onCategorySelected = { viewModel.selectCategory(it) }
                 )
+                SeasonTabs(
+                    selectedSeason = selectedSeason,
+                    onSeasonSelected = { viewModel.selectSeason(it) }
+                )
                 EmptyWardrobe(
                     modifier = Modifier
                         .weight(1f)
@@ -177,11 +223,22 @@ fun WardrobeScreen(
                         onCategorySelected = { viewModel.selectCategory(it) }
                     )
                 }
+                item(span = { GridItemSpan(2) }) {
+                    SeasonTabs(
+                        selectedSeason = selectedSeason,
+                        onSeasonSelected = { viewModel.selectSeason(it) }
+                    )
+                }
                 items(items, key = { it.id }) { item ->
                     WardrobeItemCard(
                         item = item,
-                        onClick = { onItemClick(item.id) },
-                        onIncrementWear = { viewModel.incrementWear(item.id) }
+                        onClick = {
+                            if (isSelecting) viewModel.toggleSelection(item.id)
+                            else onItemClick(item.id)
+                        },
+                        onLongClick = { viewModel.toggleSelection(item.id) },
+                        isSelected = item.id in selectedIds,
+                        onIncrementWear = { if (!isSelecting) viewModel.incrementWear(item.id) }
                     )
                 }
             }
@@ -211,6 +268,26 @@ fun WardrobeScreen(
                         viewModel.setSearchQuery("")
                     }) {
                         Icon(Icons.Outlined.Close, contentDescription = "关闭搜索")
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    scrolledContainerColor = MaterialTheme.colorScheme.background
+                ),
+                scrollBehavior = scrollBehavior,
+                modifier = Modifier.align(Alignment.TopCenter)
+            )
+        } else if (isSelecting) {
+            TopAppBar(
+                title = { Text("已选 ${selectedIds.size} 件", fontWeight = FontWeight.Bold) },
+                navigationIcon = {
+                    IconButton(onClick = { viewModel.clearSelection() }) {
+                        Icon(Icons.Outlined.Close, contentDescription = "取消")
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { showDeleteConfirm = true }) {
+                        Icon(Icons.Outlined.Delete, contentDescription = "删除", tint = Color(0xFFE53935))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -268,20 +345,27 @@ fun WardrobeScreen(
             )
         }
 
-        // 悬浮添加按钮
-        FloatingActionButton(
-            onClick = { showAddSheet = true },
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(20.dp)
-                .navigationBarsPadding(),
-            containerColor = Color(0xFF34C759),
-            contentColor = Color.White,
-            shape = CircleShape,
-            elevation = FloatingActionButtonDefaults.elevation(4.dp)
-        ) {
-            Icon(Icons.Outlined.Add, contentDescription = "添加衣物", modifier = Modifier.size(28.dp))
+        // 悬浮添加按钮（选择模式时隐藏）
+        if (!isSelecting) {
+            FloatingActionButton(
+                onClick = { showAddSheet = true },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(20.dp)
+                    .navigationBarsPadding(),
+                containerColor = Color(0xFF34C759),
+                contentColor = Color.White,
+                shape = CircleShape,
+                elevation = FloatingActionButtonDefaults.elevation(4.dp)
+            ) {
+                Icon(Icons.Outlined.Add, contentDescription = "添加衣物", modifier = Modifier.size(28.dp))
+            }
         }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
+        )
     }
 }
 
@@ -409,14 +493,16 @@ fun CategoryTabs(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun WardrobeItemCard(item: ClothingItem, onClick: () -> Unit, onIncrementWear: () -> Unit) {
+fun WardrobeItemCard(item: ClothingItem, onClick: () -> Unit, onLongClick: () -> Unit = {}, isSelected: Boolean = false, onIncrementWear: () -> Unit) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .then(if (isSelected) Modifier.border(2.dp, Color(0xFF34C759), RoundedCornerShape(12.dp)) else Modifier),
         shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = if (isSelected) Color(0xFFE8F5E9) else Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column {
@@ -425,7 +511,7 @@ fun WardrobeItemCard(item: ClothingItem, onClick: () -> Unit, onIncrementWear: (
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(1f)
-                    .background(Gray100)
+                    .background(if (isSelected) Color(0xFFE8F5E9) else Gray100)
             ) {
                 AsyncImage(
                     model = File(item.imagePath),
@@ -433,8 +519,19 @@ fun WardrobeItemCard(item: ClothingItem, onClick: () -> Unit, onIncrementWear: (
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(8.dp)
+                        .padding(8.dp),
+                    error = painterResource(android.R.drawable.ic_menu_gallery),
+                    placeholder = painterResource(android.R.drawable.ic_menu_gallery)
                 )
+                if (isSelected) {
+                    Box(
+                        modifier = Modifier.align(Alignment.TopEnd).padding(6.dp)
+                            .size(22.dp).clip(CircleShape).background(Color(0xFF34C759)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Outlined.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
+                    }
+                }
             }
             // 信息区
             Column(
@@ -497,6 +594,39 @@ fun WardrobeItemCard(item: ClothingItem, onClick: () -> Unit, onIncrementWear: (
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+fun SeasonTabs(
+    selectedSeason: com.looklog.wardrobe.data.entity.Season?,
+    onSeasonSelected: (com.looklog.wardrobe.data.entity.Season?) -> Unit
+) {
+    val seasons = listOf(null) + com.looklog.wardrobe.data.entity.Season.entries
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.padding(bottom = 8.dp)
+    ) {
+        items(seasons) { season ->
+            val isSelected = selectedSeason == season
+            val label = season?.label ?: "全季"
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(if (isSelected) Color(0xFF1A73E8) else Gray100)
+                    .clickable { onSeasonSelected(season) }
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (isSelected) Color.White else Gray700
+                )
             }
         }
     }

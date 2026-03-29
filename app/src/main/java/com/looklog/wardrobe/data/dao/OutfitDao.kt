@@ -27,6 +27,9 @@ interface OutfitDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertCrossRef(crossRef: OutfitClothingCrossRef)
 
+    @Update
+    suspend fun updateOutfitLog(outfit: OutfitLog)
+
     @Delete
     suspend fun deleteCrossRef(crossRef: OutfitClothingCrossRef)
 

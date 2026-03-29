@@ -14,6 +14,7 @@ import com.looklog.wardrobe.ai.CategoryClassifier
 import com.looklog.wardrobe.data.WardrobeRepository
 import com.looklog.wardrobe.data.entity.ClothingCategory
 import com.looklog.wardrobe.data.entity.ClothingItem
+import com.looklog.wardrobe.data.entity.Season
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -67,6 +68,7 @@ class AddItemViewModel(private val repository: WardrobeRepository) : ViewModel()
         notes: String,
         wearCount: Int = 0,
         purchaseDate: Long = System.currentTimeMillis(),
+        season: Season = Season.ALL,
         onSuccess: () -> Unit
     ) {
         viewModelScope.launch {
@@ -86,14 +88,14 @@ class AddItemViewModel(private val repository: WardrobeRepository) : ViewModel()
                     ClothingItem(
                         name = name.ifBlank { category.label },
                         category = category,
-                        brand = "",
                         color = color,
                         price = price,
                         purchaseDate = purchaseDate,
                         imagePath = processedPath,
                         originalImagePath = rawImagePath,
                         wearCount = wearCount,
-                        notes = notes
+                        notes = notes,
+                        season = season
                     )
                 )
                 onSuccess()

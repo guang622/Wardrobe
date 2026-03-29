@@ -25,6 +25,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.looklog.wardrobe.data.entity.ClothingCategory
 import com.looklog.wardrobe.data.entity.ClothingItem
+import com.looklog.wardrobe.data.entity.Season
 import com.looklog.wardrobe.ui.theme.*
 import java.io.File
 import java.text.SimpleDateFormat
@@ -150,7 +151,9 @@ fun ItemDetailScreen(
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(16.dp)
+                        .padding(16.dp),
+                    error = androidx.compose.ui.res.painterResource(android.R.drawable.ic_menu_gallery),
+                    placeholder = androidx.compose.ui.res.painterResource(android.R.drawable.ic_menu_gallery)
                 )
                 Box(
                     modifier = Modifier
@@ -179,6 +182,7 @@ fun ItemDetailScreen(
                 Text("基本信息", style = MaterialTheme.typography.labelMedium, color = Gray500)
 
                 InfoRow(label = "类别", value = clothing.category.label)
+                InfoRow(label = "季节", value = clothing.season.label)
                 if (clothing.price > 0) {
                     InfoRow(label = "价格", value = "¥${"%.2f".format(clothing.price)}")
                 }
@@ -266,19 +270,19 @@ fun ItemDetailScreen(
                 ) {
                     Text("删除", fontWeight = FontWeight.SemiBold)
                 }
-                // 断舍离按钮（橙色）
+                // 今日穿搭按钮（绿色）
                 Button(
-                    onClick = {},
+                    onClick = onWearToday,
                     modifier = Modifier
                         .weight(1f)
                         .height(56.dp),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = AccentOrange,
+                        containerColor = Color(0xFF34C759),
                         contentColor = Color.White
                     )
                 ) {
-                    Text("断舍离", fontWeight = FontWeight.SemiBold)
+                    Text("今日穿搭", fontWeight = FontWeight.SemiBold)
                 }
             }
 
@@ -299,34 +303,6 @@ fun InfoRow(label: String, value: String) {
     }
 }
 
-@Composable
-fun StatCard(modifier: Modifier = Modifier, label: String, value: String) {
-    Card(
-        modifier = modifier,
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = Gray100),
-        elevation = CardDefaults.cardElevation(0.dp)
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Text(label, style = MaterialTheme.typography.labelSmall, color = Gray500)
-            Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-        }
-    }
-}
-
-@Composable
-fun DetailRow(label: String, value: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = Gray500)
-        Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-    }
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -341,6 +317,7 @@ fun EditItemDialog(
     var notes by remember { mutableStateOf(item.notes) }
     var selectedCategory by remember { mutableStateOf(item.category) }
     var expandedCategory by remember { mutableStateOf(false) }
+    var selectedSeason by remember { mutableStateOf(item.season) }
     var purchaseDate by remember { mutableStateOf(item.purchaseDate) }
     var showDatePicker by remember { mutableStateOf(false) }
 
@@ -414,6 +391,23 @@ fun EditItemDialog(
                         }
                     }
                 }
+                // 季节选择
+                Text("季节", style = MaterialTheme.typography.labelMedium, color = Gray500)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    com.looklog.wardrobe.data.entity.Season.entries.forEach { season ->
+                        val isSel = season == selectedSeason
+                        Box(
+                            modifier = Modifier
+                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
+                                .background(if (isSel) accentGreen else com.looklog.wardrobe.ui.theme.Gray100)
+                                .clickable { selectedSeason = season }
+                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                        ) {
+                            Text(season.label, style = MaterialTheme.typography.labelMedium,
+                                color = if (isSel) Color.White else MaterialTheme.colorScheme.onSurface)
+                        }
+                    }
+                }
                 val dateStr = remember(purchaseDate) {
                     java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
                         .format(java.util.Date(purchaseDate))
@@ -469,7 +463,8 @@ fun EditItemDialog(
                                 color = color.trim(),
                                 price = price.toDoubleOrNull() ?: item.price,
                                 purchaseDate = purchaseDate,
-                                notes = notes.trim()
+                                notes = notes.trim(),
+                                season = selectedSeason
                             )
                         )
                     }

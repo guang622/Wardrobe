@@ -29,6 +29,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.looklog.wardrobe.data.entity.ClothingCategory
+import com.looklog.wardrobe.data.entity.Season
 import com.looklog.wardrobe.ui.theme.Gray100
 import com.looklog.wardrobe.ui.theme.Gray200
 import com.looklog.wardrobe.ui.theme.Gray400
@@ -116,6 +117,7 @@ fun AddItemScreen(
                 var notes by remember { mutableStateOf("") }
                 var wearCountText by remember { mutableStateOf("0") }
                 var purchaseDate by remember { mutableStateOf(System.currentTimeMillis()) }
+                var selectedSeason by remember { mutableStateOf(Season.ALL) }
                 var showDatePicker by remember { mutableStateOf(false) }
 
                 if (showDatePicker) {
@@ -184,6 +186,11 @@ fun AddItemScreen(
                     Text("品类", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurface)
                     CategorySelector(selected = category, onSelect = { category = it })
+
+                    // Season selector
+                    Text("季节", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface)
+                    SeasonSelector(selected = selectedSeason, onSelect = { selectedSeason = it })
 
                     // Purchase date — 常用，放前面
                     val dateStr = remember(purchaseDate) {
@@ -263,6 +270,7 @@ fun AddItemScreen(
                                 name, category, color, price, notes,
                                 wearCount = wearCount,
                                 purchaseDate = purchaseDate,
+                                season = selectedSeason,
                                 onSuccess = onSaved
                             )
                         },
@@ -318,6 +326,35 @@ fun CategorySelector(selected: ClothingCategory, onSelect: (ClothingCategory) ->
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+fun SeasonSelector(selected: Season, onSelect: (Season) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Season.entries.forEach { season ->
+            val isSelected = season == selected
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(if (isSelected) MaterialTheme.colorScheme.primary else Gray100)
+                    .border(
+                        width = if (isSelected) 0.dp else 1.dp,
+                        color = if (isSelected) Color.Transparent else Gray200,
+                        shape = RoundedCornerShape(20.dp)
+                    )
+                    .clickable { onSelect(season) }
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = season.label,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary
+                            else MaterialTheme.colorScheme.onSurface
+                )
             }
         }
     }

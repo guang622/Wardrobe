@@ -21,6 +21,7 @@ import com.looklog.wardrobe.data.entity.ClothingItem;
 import com.looklog.wardrobe.data.entity.OutfitClothingCrossRef;
 import com.looklog.wardrobe.data.entity.OutfitLog;
 import com.looklog.wardrobe.data.entity.OutfitWithItems;
+import com.looklog.wardrobe.data.entity.Season;
 import java.lang.Class;
 import java.lang.Exception;
 import java.lang.Integer;
@@ -49,6 +50,8 @@ public final class OutfitDao_Impl implements OutfitDao {
   private final EntityInsertionAdapter<OutfitClothingCrossRef> __insertionAdapterOfOutfitClothingCrossRef;
 
   private final EntityDeletionOrUpdateAdapter<OutfitClothingCrossRef> __deletionAdapterOfOutfitClothingCrossRef;
+
+  private final EntityDeletionOrUpdateAdapter<OutfitLog> __updateAdapterOfOutfitLog;
 
   private final SharedSQLiteStatement __preparedStmtOfClearOutfitItems;
 
@@ -101,6 +104,24 @@ public final class OutfitDao_Impl implements OutfitDao {
           @NonNull final OutfitClothingCrossRef entity) {
         statement.bindLong(1, entity.getOutfitId());
         statement.bindLong(2, entity.getClothingId());
+      }
+    };
+    this.__updateAdapterOfOutfitLog = new EntityDeletionOrUpdateAdapter<OutfitLog>(__db) {
+      @Override
+      @NonNull
+      protected String createQuery() {
+        return "UPDATE OR ABORT `outfit_logs` SET `id` = ?,`date` = ?,`notes` = ?,`photoPath` = ?,`createdAt` = ? WHERE `id` = ?";
+      }
+
+      @Override
+      protected void bind(@NonNull final SupportSQLiteStatement statement,
+          @NonNull final OutfitLog entity) {
+        statement.bindLong(1, entity.getId());
+        statement.bindLong(2, entity.getDate());
+        statement.bindString(3, entity.getNotes());
+        statement.bindString(4, entity.getPhotoPath());
+        statement.bindLong(5, entity.getCreatedAt());
+        statement.bindLong(6, entity.getId());
       }
     };
     this.__preparedStmtOfClearOutfitItems = new SharedSQLiteStatement(__db) {
@@ -168,6 +189,25 @@ public final class OutfitDao_Impl implements OutfitDao {
         __db.beginTransaction();
         try {
           __deletionAdapterOfOutfitClothingCrossRef.handle(crossRef);
+          __db.setTransactionSuccessful();
+          return Unit.INSTANCE;
+        } finally {
+          __db.endTransaction();
+        }
+      }
+    }, $completion);
+  }
+
+  @Override
+  public Object updateOutfitLog(final OutfitLog outfit,
+      final Continuation<? super Unit> $completion) {
+    return CoroutinesRoom.execute(__db, true, new Callable<Unit>() {
+      @Override
+      @NonNull
+      public Unit call() throws Exception {
+        __db.beginTransaction();
+        try {
+          __updateAdapterOfOutfitLog.handle(outfit);
           __db.setTransactionSuccessful();
           return Unit.INSTANCE;
         } finally {
@@ -480,7 +520,7 @@ public final class OutfitDao_Impl implements OutfitDao {
       return;
     }
     final StringBuilder _stringBuilder = StringUtil.newStringBuilder();
-    _stringBuilder.append("SELECT `clothing_items`.`id` AS `id`,`clothing_items`.`name` AS `name`,`clothing_items`.`category` AS `category`,`clothing_items`.`brand` AS `brand`,`clothing_items`.`color` AS `color`,`clothing_items`.`price` AS `price`,`clothing_items`.`purchaseDate` AS `purchaseDate`,`clothing_items`.`imagePath` AS `imagePath`,`clothing_items`.`originalImagePath` AS `originalImagePath`,`clothing_items`.`wearCount` AS `wearCount`,`clothing_items`.`createdAt` AS `createdAt`,`clothing_items`.`notes` AS `notes`,_junction.`outfitId` FROM `outfit_clothing` AS _junction INNER JOIN `clothing_items` ON (_junction.`clothingId` = `clothing_items`.`id`) WHERE _junction.`outfitId` IN (");
+    _stringBuilder.append("SELECT `clothing_items`.`id` AS `id`,`clothing_items`.`name` AS `name`,`clothing_items`.`category` AS `category`,`clothing_items`.`color` AS `color`,`clothing_items`.`price` AS `price`,`clothing_items`.`purchaseDate` AS `purchaseDate`,`clothing_items`.`imagePath` AS `imagePath`,`clothing_items`.`originalImagePath` AS `originalImagePath`,`clothing_items`.`wearCount` AS `wearCount`,`clothing_items`.`createdAt` AS `createdAt`,`clothing_items`.`notes` AS `notes`,`clothing_items`.`season` AS `season`,_junction.`outfitId` FROM `outfit_clothing` AS _junction INNER JOIN `clothing_items` ON (_junction.`clothingId` = `clothing_items`.`id`) WHERE _junction.`outfitId` IN (");
     final int _inputSize = _map.size();
     StringUtil.appendPlaceholders(_stringBuilder, _inputSize);
     _stringBuilder.append(")");
@@ -503,15 +543,15 @@ public final class OutfitDao_Impl implements OutfitDao {
       final int _cursorIndexOfId = 0;
       final int _cursorIndexOfName = 1;
       final int _cursorIndexOfCategory = 2;
-      final int _cursorIndexOfBrand = 3;
-      final int _cursorIndexOfColor = 4;
-      final int _cursorIndexOfPrice = 5;
-      final int _cursorIndexOfPurchaseDate = 6;
-      final int _cursorIndexOfImagePath = 7;
-      final int _cursorIndexOfOriginalImagePath = 8;
-      final int _cursorIndexOfWearCount = 9;
-      final int _cursorIndexOfCreatedAt = 10;
-      final int _cursorIndexOfNotes = 11;
+      final int _cursorIndexOfColor = 3;
+      final int _cursorIndexOfPrice = 4;
+      final int _cursorIndexOfPurchaseDate = 5;
+      final int _cursorIndexOfImagePath = 6;
+      final int _cursorIndexOfOriginalImagePath = 7;
+      final int _cursorIndexOfWearCount = 8;
+      final int _cursorIndexOfCreatedAt = 9;
+      final int _cursorIndexOfNotes = 10;
+      final int _cursorIndexOfSeason = 11;
       while (_cursor.moveToNext()) {
         final long _tmpKey;
         _tmpKey = _cursor.getLong(_itemKeyIndex);
@@ -526,8 +566,6 @@ public final class OutfitDao_Impl implements OutfitDao {
           final String _tmp;
           _tmp = _cursor.getString(_cursorIndexOfCategory);
           _tmpCategory = __converters.toCategory(_tmp);
-          final String _tmpBrand;
-          _tmpBrand = _cursor.getString(_cursorIndexOfBrand);
           final String _tmpColor;
           _tmpColor = _cursor.getString(_cursorIndexOfColor);
           final double _tmpPrice;
@@ -544,7 +582,11 @@ public final class OutfitDao_Impl implements OutfitDao {
           _tmpCreatedAt = _cursor.getLong(_cursorIndexOfCreatedAt);
           final String _tmpNotes;
           _tmpNotes = _cursor.getString(_cursorIndexOfNotes);
-          _item_1 = new ClothingItem(_tmpId,_tmpName,_tmpCategory,_tmpBrand,_tmpColor,_tmpPrice,_tmpPurchaseDate,_tmpImagePath,_tmpOriginalImagePath,_tmpWearCount,_tmpCreatedAt,_tmpNotes);
+          final Season _tmpSeason;
+          final String _tmp_1;
+          _tmp_1 = _cursor.getString(_cursorIndexOfSeason);
+          _tmpSeason = __converters.toSeason(_tmp_1);
+          _item_1 = new ClothingItem(_tmpId,_tmpName,_tmpCategory,_tmpColor,_tmpPrice,_tmpPurchaseDate,_tmpImagePath,_tmpOriginalImagePath,_tmpWearCount,_tmpCreatedAt,_tmpNotes,_tmpSeason);
           _tmpRelation.add(_item_1);
         }
       }

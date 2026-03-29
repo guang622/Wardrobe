@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -44,10 +45,23 @@ fun OutfitScreen(viewModel: OutfitViewModel) {
     val selectedIds by viewModel.selectedItemIds.collectAsStateWithLifecycle()
     val outfitPhotoPath by viewModel.outfitPhotoPath.collectAsStateWithLifecycle()
     val selectedDate by viewModel.selectedDate.collectAsStateWithLifecycle()
+    val todayOutfit by viewModel.todayOutfit.collectAsStateWithLifecycle()
+    val editingOutfit by viewModel.editingOutfit.collectAsStateWithLifecycle()
+    val hasTodayRecord = todayOutfit != null
 
     var showAddSheet by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
     var previewImagePath by remember { mutableStateOf<String?>(null) }
+    var pendingDeleteOutfit by remember { mutableStateOf<OutfitWithItems?>(null) }
+    val listState = rememberLazyListState()
+
+    // 日历选择日期后滚动到对应记录
+    LaunchedEffect(selectedDate, recentOutfits) {
+        val targetIndex = recentOutfits.indexOfFirst { it.outfit.date == selectedDate }
+        if (targetIndex >= 0) {
+            listState.animateScrollToItem(targetIndex + 1)
+        }
+    }
 
     // 日期选择器
     if (showDatePicker) {
@@ -97,18 +111,43 @@ fun OutfitScreen(viewModel: OutfitViewModel) {
         }
     }
 
+    pendingDeleteOutfit?.let { outfit ->
+        AlertDialog(
+            onDismissRequest = { pendingDeleteOutfit = null },
+            title = { Text("删除穿搭记录") },
+            text = { Text("删除后无法恢复，确定要删除吗？") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.deleteOutfit(outfit)
+                        pendingDeleteOutfit = null
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) { Text("删除") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDeleteOutfit = null }) { Text("取消") }
+            }
+        )
+    }
+
     if (showAddSheet) {
         AddOutfitSheet(
             allItems = allItems,
             selectedIds = selectedIds,
             outfitPhotoPath = outfitPhotoPath,
+            isEditing = editingOutfit != null,
+            selectedDate = selectedDate,
             onToggle = { viewModel.toggleItem(it) },
             onPhotoSelected = { viewModel.setOutfitPhoto(it) },
             onSave = {
                 viewModel.saveOutfit()
                 showAddSheet = false
             },
-            onDismiss = { showAddSheet = false }
+            onDismiss = {
+                viewModel.cancelEdit()
+                showAddSheet = false
+            }
         )
     }
 
@@ -131,16 +170,24 @@ fun OutfitScreen(viewModel: OutfitViewModel) {
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             LazyColumn(
+                state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp)
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 88.dp),
+                reverseLayout = true
             ) {
                 item {
-                    TimelineEmptyDay(onAdd = { showAddSheet = true })
+                    if (!hasTodayRecord) {
+                        TimelineEmptyDay(onAdd = { showAddSheet = true })
+                    }
                 }
                 items(recentOutfits, key = { it.outfit.id }) { outfitWithItems ->
                     TimelineOutfitItem(
                         outfitWithItems = outfitWithItems,
-                        onDelete = { viewModel.deleteOutfit(outfitWithItems) },
+                        onDelete = { pendingDeleteOutfit = outfitWithItems },
+                        onEdit = {
+                            viewModel.startEdit(outfitWithItems)
+                            showAddSheet = true
+                        },
                         onImageClick = { path -> previewImagePath = path }
                     )
                 }
@@ -193,6 +240,7 @@ fun TimelineEmptyDay(onAdd: () -> Unit) {
 fun TimelineOutfitItem(
     outfitWithItems: OutfitWithItems,
     onDelete: () -> Unit,
+    onEdit: () -> Unit,
     onImageClick: (String) -> Unit
 ) {
     val date = Date(outfitWithItems.outfit.date)
@@ -304,8 +352,13 @@ fun TimelineOutfitItem(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text("${outfitWithItems.items.size} 件单品", style = MaterialTheme.typography.labelMedium, color = Gray500)
-                    IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
-                        Icon(Icons.Outlined.Delete, contentDescription = "删除", tint = Gray400, modifier = Modifier.size(18.dp))
+                    Row {
+                        IconButton(onClick = onEdit, modifier = Modifier.size(32.dp)) {
+                            Icon(Icons.Outlined.Edit, contentDescription = "编辑", tint = Gray400, modifier = Modifier.size(18.dp))
+                        }
+                        IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
+                            Icon(Icons.Outlined.Delete, contentDescription = "删除", tint = Gray400, modifier = Modifier.size(18.dp))
+                        }
                     }
                 }
             }
@@ -342,11 +395,22 @@ fun AddOutfitSheet(
     allItems: List<ClothingItem>,
     selectedIds: Set<Long>,
     outfitPhotoPath: String,
+    isEditing: Boolean = false,
+    selectedDate: Long = System.currentTimeMillis(),
     onToggle: (Long) -> Unit,
     onPhotoSelected: (String) -> Unit,
     onSave: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val todayStart = java.util.Calendar.getInstance().apply {
+        set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0)
+        set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
+    }.timeInMillis
+    val dateLabel = when {
+        isEditing -> "编辑穿搭"
+        selectedDate == todayStart -> "记录今日穿搭"
+        else -> SimpleDateFormat("M月d日", Locale.CHINESE).format(java.util.Date(selectedDate)) + " 的穿搭"
+    }
     val context = LocalContext.current
 
     // 相册选择
@@ -387,7 +451,7 @@ fun AddOutfitSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("记录今日穿搭", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(dateLabel, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 TextButton(
                     onClick = onSave,
                     enabled = selectedIds.isNotEmpty() || outfitPhotoPath.isNotBlank()

@@ -30,6 +30,7 @@ import com.looklog.wardrobe.ui.screens.detail.ItemDetailViewModel
 import com.looklog.wardrobe.ui.screens.outfit.OutfitScreen
 import com.looklog.wardrobe.ui.screens.outfit.OutfitViewModel
 import com.looklog.wardrobe.ui.screens.settings.SettingsScreen
+import com.looklog.wardrobe.ui.screens.settings.SettingsViewModel
 import com.looklog.wardrobe.ui.screens.stats.StatsScreen
 import com.looklog.wardrobe.ui.screens.stats.StatsViewModel
 import com.looklog.wardrobe.ui.screens.wardrobe.WardrobeScreen
@@ -136,7 +137,8 @@ fun WardrobeNavGraph() {
                 StatsScreen(vm)
             }
             composable(Screen.Settings.route) {
-                SettingsScreen()
+                val vm: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory)
+                SettingsScreen(vm)
             }
             composable(Screen.Camera.route) {
                 val vm: AddItemViewModel = viewModel(factory = AddItemViewModel.Factory)

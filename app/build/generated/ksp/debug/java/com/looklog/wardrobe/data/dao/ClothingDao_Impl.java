@@ -15,6 +15,7 @@ import androidx.sqlite.db.SupportSQLiteStatement;
 import com.looklog.wardrobe.data.Converters;
 import com.looklog.wardrobe.data.entity.ClothingCategory;
 import com.looklog.wardrobe.data.entity.ClothingItem;
+import com.looklog.wardrobe.data.entity.Season;
 import java.lang.Class;
 import java.lang.Double;
 import java.lang.Exception;
@@ -56,7 +57,7 @@ public final class ClothingDao_Impl implements ClothingDao {
       @Override
       @NonNull
       protected String createQuery() {
-        return "INSERT OR REPLACE INTO `clothing_items` (`id`,`name`,`category`,`brand`,`color`,`price`,`purchaseDate`,`imagePath`,`originalImagePath`,`wearCount`,`createdAt`,`notes`) VALUES (nullif(?, 0),?,?,?,?,?,?,?,?,?,?,?)";
+        return "INSERT OR REPLACE INTO `clothing_items` (`id`,`name`,`category`,`color`,`price`,`purchaseDate`,`imagePath`,`originalImagePath`,`wearCount`,`createdAt`,`notes`,`season`) VALUES (nullif(?, 0),?,?,?,?,?,?,?,?,?,?,?)";
       }
 
       @Override
@@ -66,15 +67,16 @@ public final class ClothingDao_Impl implements ClothingDao {
         statement.bindString(2, entity.getName());
         final String _tmp = __converters.fromCategory(entity.getCategory());
         statement.bindString(3, _tmp);
-        statement.bindString(4, entity.getBrand());
-        statement.bindString(5, entity.getColor());
-        statement.bindDouble(6, entity.getPrice());
-        statement.bindLong(7, entity.getPurchaseDate());
-        statement.bindString(8, entity.getImagePath());
-        statement.bindString(9, entity.getOriginalImagePath());
-        statement.bindLong(10, entity.getWearCount());
-        statement.bindLong(11, entity.getCreatedAt());
-        statement.bindString(12, entity.getNotes());
+        statement.bindString(4, entity.getColor());
+        statement.bindDouble(5, entity.getPrice());
+        statement.bindLong(6, entity.getPurchaseDate());
+        statement.bindString(7, entity.getImagePath());
+        statement.bindString(8, entity.getOriginalImagePath());
+        statement.bindLong(9, entity.getWearCount());
+        statement.bindLong(10, entity.getCreatedAt());
+        statement.bindString(11, entity.getNotes());
+        final String _tmp_1 = __converters.fromSeason(entity.getSeason());
+        statement.bindString(12, _tmp_1);
       }
     };
     this.__deletionAdapterOfClothingItem = new EntityDeletionOrUpdateAdapter<ClothingItem>(__db) {
@@ -94,7 +96,7 @@ public final class ClothingDao_Impl implements ClothingDao {
       @Override
       @NonNull
       protected String createQuery() {
-        return "UPDATE OR ABORT `clothing_items` SET `id` = ?,`name` = ?,`category` = ?,`brand` = ?,`color` = ?,`price` = ?,`purchaseDate` = ?,`imagePath` = ?,`originalImagePath` = ?,`wearCount` = ?,`createdAt` = ?,`notes` = ? WHERE `id` = ?";
+        return "UPDATE OR ABORT `clothing_items` SET `id` = ?,`name` = ?,`category` = ?,`color` = ?,`price` = ?,`purchaseDate` = ?,`imagePath` = ?,`originalImagePath` = ?,`wearCount` = ?,`createdAt` = ?,`notes` = ?,`season` = ? WHERE `id` = ?";
       }
 
       @Override
@@ -104,15 +106,16 @@ public final class ClothingDao_Impl implements ClothingDao {
         statement.bindString(2, entity.getName());
         final String _tmp = __converters.fromCategory(entity.getCategory());
         statement.bindString(3, _tmp);
-        statement.bindString(4, entity.getBrand());
-        statement.bindString(5, entity.getColor());
-        statement.bindDouble(6, entity.getPrice());
-        statement.bindLong(7, entity.getPurchaseDate());
-        statement.bindString(8, entity.getImagePath());
-        statement.bindString(9, entity.getOriginalImagePath());
-        statement.bindLong(10, entity.getWearCount());
-        statement.bindLong(11, entity.getCreatedAt());
-        statement.bindString(12, entity.getNotes());
+        statement.bindString(4, entity.getColor());
+        statement.bindDouble(5, entity.getPrice());
+        statement.bindLong(6, entity.getPurchaseDate());
+        statement.bindString(7, entity.getImagePath());
+        statement.bindString(8, entity.getOriginalImagePath());
+        statement.bindLong(9, entity.getWearCount());
+        statement.bindLong(10, entity.getCreatedAt());
+        statement.bindString(11, entity.getNotes());
+        final String _tmp_1 = __converters.fromSeason(entity.getSeason());
+        statement.bindString(12, _tmp_1);
         statement.bindLong(13, entity.getId());
       }
     };
@@ -251,7 +254,6 @@ public final class ClothingDao_Impl implements ClothingDao {
           final int _cursorIndexOfId = CursorUtil.getColumnIndexOrThrow(_cursor, "id");
           final int _cursorIndexOfName = CursorUtil.getColumnIndexOrThrow(_cursor, "name");
           final int _cursorIndexOfCategory = CursorUtil.getColumnIndexOrThrow(_cursor, "category");
-          final int _cursorIndexOfBrand = CursorUtil.getColumnIndexOrThrow(_cursor, "brand");
           final int _cursorIndexOfColor = CursorUtil.getColumnIndexOrThrow(_cursor, "color");
           final int _cursorIndexOfPrice = CursorUtil.getColumnIndexOrThrow(_cursor, "price");
           final int _cursorIndexOfPurchaseDate = CursorUtil.getColumnIndexOrThrow(_cursor, "purchaseDate");
@@ -260,6 +262,7 @@ public final class ClothingDao_Impl implements ClothingDao {
           final int _cursorIndexOfWearCount = CursorUtil.getColumnIndexOrThrow(_cursor, "wearCount");
           final int _cursorIndexOfCreatedAt = CursorUtil.getColumnIndexOrThrow(_cursor, "createdAt");
           final int _cursorIndexOfNotes = CursorUtil.getColumnIndexOrThrow(_cursor, "notes");
+          final int _cursorIndexOfSeason = CursorUtil.getColumnIndexOrThrow(_cursor, "season");
           final List<ClothingItem> _result = new ArrayList<ClothingItem>(_cursor.getCount());
           while (_cursor.moveToNext()) {
             final ClothingItem _item;
@@ -271,8 +274,6 @@ public final class ClothingDao_Impl implements ClothingDao {
             final String _tmp;
             _tmp = _cursor.getString(_cursorIndexOfCategory);
             _tmpCategory = __converters.toCategory(_tmp);
-            final String _tmpBrand;
-            _tmpBrand = _cursor.getString(_cursorIndexOfBrand);
             final String _tmpColor;
             _tmpColor = _cursor.getString(_cursorIndexOfColor);
             final double _tmpPrice;
@@ -289,7 +290,11 @@ public final class ClothingDao_Impl implements ClothingDao {
             _tmpCreatedAt = _cursor.getLong(_cursorIndexOfCreatedAt);
             final String _tmpNotes;
             _tmpNotes = _cursor.getString(_cursorIndexOfNotes);
-            _item = new ClothingItem(_tmpId,_tmpName,_tmpCategory,_tmpBrand,_tmpColor,_tmpPrice,_tmpPurchaseDate,_tmpImagePath,_tmpOriginalImagePath,_tmpWearCount,_tmpCreatedAt,_tmpNotes);
+            final Season _tmpSeason;
+            final String _tmp_1;
+            _tmp_1 = _cursor.getString(_cursorIndexOfSeason);
+            _tmpSeason = __converters.toSeason(_tmp_1);
+            _item = new ClothingItem(_tmpId,_tmpName,_tmpCategory,_tmpColor,_tmpPrice,_tmpPurchaseDate,_tmpImagePath,_tmpOriginalImagePath,_tmpWearCount,_tmpCreatedAt,_tmpNotes,_tmpSeason);
             _result.add(_item);
           }
           return _result;
@@ -321,7 +326,6 @@ public final class ClothingDao_Impl implements ClothingDao {
           final int _cursorIndexOfId = CursorUtil.getColumnIndexOrThrow(_cursor, "id");
           final int _cursorIndexOfName = CursorUtil.getColumnIndexOrThrow(_cursor, "name");
           final int _cursorIndexOfCategory = CursorUtil.getColumnIndexOrThrow(_cursor, "category");
-          final int _cursorIndexOfBrand = CursorUtil.getColumnIndexOrThrow(_cursor, "brand");
           final int _cursorIndexOfColor = CursorUtil.getColumnIndexOrThrow(_cursor, "color");
           final int _cursorIndexOfPrice = CursorUtil.getColumnIndexOrThrow(_cursor, "price");
           final int _cursorIndexOfPurchaseDate = CursorUtil.getColumnIndexOrThrow(_cursor, "purchaseDate");
@@ -330,6 +334,7 @@ public final class ClothingDao_Impl implements ClothingDao {
           final int _cursorIndexOfWearCount = CursorUtil.getColumnIndexOrThrow(_cursor, "wearCount");
           final int _cursorIndexOfCreatedAt = CursorUtil.getColumnIndexOrThrow(_cursor, "createdAt");
           final int _cursorIndexOfNotes = CursorUtil.getColumnIndexOrThrow(_cursor, "notes");
+          final int _cursorIndexOfSeason = CursorUtil.getColumnIndexOrThrow(_cursor, "season");
           final List<ClothingItem> _result = new ArrayList<ClothingItem>(_cursor.getCount());
           while (_cursor.moveToNext()) {
             final ClothingItem _item;
@@ -341,8 +346,6 @@ public final class ClothingDao_Impl implements ClothingDao {
             final String _tmp_1;
             _tmp_1 = _cursor.getString(_cursorIndexOfCategory);
             _tmpCategory = __converters.toCategory(_tmp_1);
-            final String _tmpBrand;
-            _tmpBrand = _cursor.getString(_cursorIndexOfBrand);
             final String _tmpColor;
             _tmpColor = _cursor.getString(_cursorIndexOfColor);
             final double _tmpPrice;
@@ -359,7 +362,11 @@ public final class ClothingDao_Impl implements ClothingDao {
             _tmpCreatedAt = _cursor.getLong(_cursorIndexOfCreatedAt);
             final String _tmpNotes;
             _tmpNotes = _cursor.getString(_cursorIndexOfNotes);
-            _item = new ClothingItem(_tmpId,_tmpName,_tmpCategory,_tmpBrand,_tmpColor,_tmpPrice,_tmpPurchaseDate,_tmpImagePath,_tmpOriginalImagePath,_tmpWearCount,_tmpCreatedAt,_tmpNotes);
+            final Season _tmpSeason;
+            final String _tmp_2;
+            _tmp_2 = _cursor.getString(_cursorIndexOfSeason);
+            _tmpSeason = __converters.toSeason(_tmp_2);
+            _item = new ClothingItem(_tmpId,_tmpName,_tmpCategory,_tmpColor,_tmpPrice,_tmpPurchaseDate,_tmpImagePath,_tmpOriginalImagePath,_tmpWearCount,_tmpCreatedAt,_tmpNotes,_tmpSeason);
             _result.add(_item);
           }
           return _result;
@@ -390,7 +397,6 @@ public final class ClothingDao_Impl implements ClothingDao {
           final int _cursorIndexOfId = CursorUtil.getColumnIndexOrThrow(_cursor, "id");
           final int _cursorIndexOfName = CursorUtil.getColumnIndexOrThrow(_cursor, "name");
           final int _cursorIndexOfCategory = CursorUtil.getColumnIndexOrThrow(_cursor, "category");
-          final int _cursorIndexOfBrand = CursorUtil.getColumnIndexOrThrow(_cursor, "brand");
           final int _cursorIndexOfColor = CursorUtil.getColumnIndexOrThrow(_cursor, "color");
           final int _cursorIndexOfPrice = CursorUtil.getColumnIndexOrThrow(_cursor, "price");
           final int _cursorIndexOfPurchaseDate = CursorUtil.getColumnIndexOrThrow(_cursor, "purchaseDate");
@@ -399,6 +405,7 @@ public final class ClothingDao_Impl implements ClothingDao {
           final int _cursorIndexOfWearCount = CursorUtil.getColumnIndexOrThrow(_cursor, "wearCount");
           final int _cursorIndexOfCreatedAt = CursorUtil.getColumnIndexOrThrow(_cursor, "createdAt");
           final int _cursorIndexOfNotes = CursorUtil.getColumnIndexOrThrow(_cursor, "notes");
+          final int _cursorIndexOfSeason = CursorUtil.getColumnIndexOrThrow(_cursor, "season");
           final ClothingItem _result;
           if (_cursor.moveToFirst()) {
             final long _tmpId;
@@ -409,8 +416,6 @@ public final class ClothingDao_Impl implements ClothingDao {
             final String _tmp;
             _tmp = _cursor.getString(_cursorIndexOfCategory);
             _tmpCategory = __converters.toCategory(_tmp);
-            final String _tmpBrand;
-            _tmpBrand = _cursor.getString(_cursorIndexOfBrand);
             final String _tmpColor;
             _tmpColor = _cursor.getString(_cursorIndexOfColor);
             final double _tmpPrice;
@@ -427,7 +432,11 @@ public final class ClothingDao_Impl implements ClothingDao {
             _tmpCreatedAt = _cursor.getLong(_cursorIndexOfCreatedAt);
             final String _tmpNotes;
             _tmpNotes = _cursor.getString(_cursorIndexOfNotes);
-            _result = new ClothingItem(_tmpId,_tmpName,_tmpCategory,_tmpBrand,_tmpColor,_tmpPrice,_tmpPurchaseDate,_tmpImagePath,_tmpOriginalImagePath,_tmpWearCount,_tmpCreatedAt,_tmpNotes);
+            final Season _tmpSeason;
+            final String _tmp_1;
+            _tmp_1 = _cursor.getString(_cursorIndexOfSeason);
+            _tmpSeason = __converters.toSeason(_tmp_1);
+            _result = new ClothingItem(_tmpId,_tmpName,_tmpCategory,_tmpColor,_tmpPrice,_tmpPurchaseDate,_tmpImagePath,_tmpOriginalImagePath,_tmpWearCount,_tmpCreatedAt,_tmpNotes,_tmpSeason);
           } else {
             _result = null;
           }
@@ -558,7 +567,6 @@ public final class ClothingDao_Impl implements ClothingDao {
           final int _cursorIndexOfId = CursorUtil.getColumnIndexOrThrow(_cursor, "id");
           final int _cursorIndexOfName = CursorUtil.getColumnIndexOrThrow(_cursor, "name");
           final int _cursorIndexOfCategory = CursorUtil.getColumnIndexOrThrow(_cursor, "category");
-          final int _cursorIndexOfBrand = CursorUtil.getColumnIndexOrThrow(_cursor, "brand");
           final int _cursorIndexOfColor = CursorUtil.getColumnIndexOrThrow(_cursor, "color");
           final int _cursorIndexOfPrice = CursorUtil.getColumnIndexOrThrow(_cursor, "price");
           final int _cursorIndexOfPurchaseDate = CursorUtil.getColumnIndexOrThrow(_cursor, "purchaseDate");
@@ -567,6 +575,7 @@ public final class ClothingDao_Impl implements ClothingDao {
           final int _cursorIndexOfWearCount = CursorUtil.getColumnIndexOrThrow(_cursor, "wearCount");
           final int _cursorIndexOfCreatedAt = CursorUtil.getColumnIndexOrThrow(_cursor, "createdAt");
           final int _cursorIndexOfNotes = CursorUtil.getColumnIndexOrThrow(_cursor, "notes");
+          final int _cursorIndexOfSeason = CursorUtil.getColumnIndexOrThrow(_cursor, "season");
           final List<ClothingItem> _result = new ArrayList<ClothingItem>(_cursor.getCount());
           while (_cursor.moveToNext()) {
             final ClothingItem _item;
@@ -578,8 +587,6 @@ public final class ClothingDao_Impl implements ClothingDao {
             final String _tmp;
             _tmp = _cursor.getString(_cursorIndexOfCategory);
             _tmpCategory = __converters.toCategory(_tmp);
-            final String _tmpBrand;
-            _tmpBrand = _cursor.getString(_cursorIndexOfBrand);
             final String _tmpColor;
             _tmpColor = _cursor.getString(_cursorIndexOfColor);
             final double _tmpPrice;
@@ -596,7 +603,11 @@ public final class ClothingDao_Impl implements ClothingDao {
             _tmpCreatedAt = _cursor.getLong(_cursorIndexOfCreatedAt);
             final String _tmpNotes;
             _tmpNotes = _cursor.getString(_cursorIndexOfNotes);
-            _item = new ClothingItem(_tmpId,_tmpName,_tmpCategory,_tmpBrand,_tmpColor,_tmpPrice,_tmpPurchaseDate,_tmpImagePath,_tmpOriginalImagePath,_tmpWearCount,_tmpCreatedAt,_tmpNotes);
+            final Season _tmpSeason;
+            final String _tmp_1;
+            _tmp_1 = _cursor.getString(_cursorIndexOfSeason);
+            _tmpSeason = __converters.toSeason(_tmp_1);
+            _item = new ClothingItem(_tmpId,_tmpName,_tmpCategory,_tmpColor,_tmpPrice,_tmpPurchaseDate,_tmpImagePath,_tmpOriginalImagePath,_tmpWearCount,_tmpCreatedAt,_tmpNotes,_tmpSeason);
             _result.add(_item);
           }
           return _result;
@@ -625,7 +636,6 @@ public final class ClothingDao_Impl implements ClothingDao {
           final int _cursorIndexOfId = CursorUtil.getColumnIndexOrThrow(_cursor, "id");
           final int _cursorIndexOfName = CursorUtil.getColumnIndexOrThrow(_cursor, "name");
           final int _cursorIndexOfCategory = CursorUtil.getColumnIndexOrThrow(_cursor, "category");
-          final int _cursorIndexOfBrand = CursorUtil.getColumnIndexOrThrow(_cursor, "brand");
           final int _cursorIndexOfColor = CursorUtil.getColumnIndexOrThrow(_cursor, "color");
           final int _cursorIndexOfPrice = CursorUtil.getColumnIndexOrThrow(_cursor, "price");
           final int _cursorIndexOfPurchaseDate = CursorUtil.getColumnIndexOrThrow(_cursor, "purchaseDate");
@@ -634,6 +644,7 @@ public final class ClothingDao_Impl implements ClothingDao {
           final int _cursorIndexOfWearCount = CursorUtil.getColumnIndexOrThrow(_cursor, "wearCount");
           final int _cursorIndexOfCreatedAt = CursorUtil.getColumnIndexOrThrow(_cursor, "createdAt");
           final int _cursorIndexOfNotes = CursorUtil.getColumnIndexOrThrow(_cursor, "notes");
+          final int _cursorIndexOfSeason = CursorUtil.getColumnIndexOrThrow(_cursor, "season");
           final List<ClothingItem> _result = new ArrayList<ClothingItem>(_cursor.getCount());
           while (_cursor.moveToNext()) {
             final ClothingItem _item;
@@ -645,8 +656,6 @@ public final class ClothingDao_Impl implements ClothingDao {
             final String _tmp;
             _tmp = _cursor.getString(_cursorIndexOfCategory);
             _tmpCategory = __converters.toCategory(_tmp);
-            final String _tmpBrand;
-            _tmpBrand = _cursor.getString(_cursorIndexOfBrand);
             final String _tmpColor;
             _tmpColor = _cursor.getString(_cursorIndexOfColor);
             final double _tmpPrice;
@@ -663,7 +672,11 @@ public final class ClothingDao_Impl implements ClothingDao {
             _tmpCreatedAt = _cursor.getLong(_cursorIndexOfCreatedAt);
             final String _tmpNotes;
             _tmpNotes = _cursor.getString(_cursorIndexOfNotes);
-            _item = new ClothingItem(_tmpId,_tmpName,_tmpCategory,_tmpBrand,_tmpColor,_tmpPrice,_tmpPurchaseDate,_tmpImagePath,_tmpOriginalImagePath,_tmpWearCount,_tmpCreatedAt,_tmpNotes);
+            final Season _tmpSeason;
+            final String _tmp_1;
+            _tmp_1 = _cursor.getString(_cursorIndexOfSeason);
+            _tmpSeason = __converters.toSeason(_tmp_1);
+            _item = new ClothingItem(_tmpId,_tmpName,_tmpCategory,_tmpColor,_tmpPrice,_tmpPurchaseDate,_tmpImagePath,_tmpOriginalImagePath,_tmpWearCount,_tmpCreatedAt,_tmpNotes,_tmpSeason);
             _result.add(_item);
           }
           return _result;

@@ -38,15 +38,15 @@ public final class WardrobeDatabase_Impl extends WardrobeDatabase {
   @Override
   @NonNull
   protected SupportSQLiteOpenHelper createOpenHelper(@NonNull final DatabaseConfiguration config) {
-    final SupportSQLiteOpenHelper.Callback _openCallback = new RoomOpenHelper(config, new RoomOpenHelper.Delegate(2) {
+    final SupportSQLiteOpenHelper.Callback _openCallback = new RoomOpenHelper(config, new RoomOpenHelper.Delegate(4) {
       @Override
       public void createAllTables(@NonNull final SupportSQLiteDatabase db) {
-        db.execSQL("CREATE TABLE IF NOT EXISTS `clothing_items` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `category` TEXT NOT NULL, `brand` TEXT NOT NULL, `color` TEXT NOT NULL, `price` REAL NOT NULL, `purchaseDate` INTEGER NOT NULL, `imagePath` TEXT NOT NULL, `originalImagePath` TEXT NOT NULL, `wearCount` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `notes` TEXT NOT NULL)");
+        db.execSQL("CREATE TABLE IF NOT EXISTS `clothing_items` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `category` TEXT NOT NULL, `color` TEXT NOT NULL, `price` REAL NOT NULL, `purchaseDate` INTEGER NOT NULL, `imagePath` TEXT NOT NULL, `originalImagePath` TEXT NOT NULL, `wearCount` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `notes` TEXT NOT NULL, `season` TEXT NOT NULL)");
         db.execSQL("CREATE TABLE IF NOT EXISTS `outfit_logs` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `date` INTEGER NOT NULL, `notes` TEXT NOT NULL, `photoPath` TEXT NOT NULL, `createdAt` INTEGER NOT NULL)");
         db.execSQL("CREATE TABLE IF NOT EXISTS `outfit_clothing` (`outfitId` INTEGER NOT NULL, `clothingId` INTEGER NOT NULL, PRIMARY KEY(`outfitId`, `clothingId`), FOREIGN KEY(`outfitId`) REFERENCES `outfit_logs`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`clothingId`) REFERENCES `clothing_items`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )");
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_outfit_clothing_clothingId` ON `outfit_clothing` (`clothingId`)");
         db.execSQL("CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)");
-        db.execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '15c8480901f3c2f6b4828a9d3f121b05')");
+        db.execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '8fbf861086a2a7a10e2b4454a0ce08b3')");
       }
 
       @Override
@@ -102,7 +102,6 @@ public final class WardrobeDatabase_Impl extends WardrobeDatabase {
         _columnsClothingItems.put("id", new TableInfo.Column("id", "INTEGER", true, 1, null, TableInfo.CREATED_FROM_ENTITY));
         _columnsClothingItems.put("name", new TableInfo.Column("name", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
         _columnsClothingItems.put("category", new TableInfo.Column("category", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
-        _columnsClothingItems.put("brand", new TableInfo.Column("brand", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
         _columnsClothingItems.put("color", new TableInfo.Column("color", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
         _columnsClothingItems.put("price", new TableInfo.Column("price", "REAL", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
         _columnsClothingItems.put("purchaseDate", new TableInfo.Column("purchaseDate", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
@@ -111,6 +110,7 @@ public final class WardrobeDatabase_Impl extends WardrobeDatabase {
         _columnsClothingItems.put("wearCount", new TableInfo.Column("wearCount", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
         _columnsClothingItems.put("createdAt", new TableInfo.Column("createdAt", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
         _columnsClothingItems.put("notes", new TableInfo.Column("notes", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
+        _columnsClothingItems.put("season", new TableInfo.Column("season", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY));
         final HashSet<TableInfo.ForeignKey> _foreignKeysClothingItems = new HashSet<TableInfo.ForeignKey>(0);
         final HashSet<TableInfo.Index> _indicesClothingItems = new HashSet<TableInfo.Index>(0);
         final TableInfo _infoClothingItems = new TableInfo("clothing_items", _columnsClothingItems, _foreignKeysClothingItems, _indicesClothingItems);
@@ -152,7 +152,7 @@ public final class WardrobeDatabase_Impl extends WardrobeDatabase {
         }
         return new RoomOpenHelper.ValidationResult(true, null);
       }
-    }, "15c8480901f3c2f6b4828a9d3f121b05", "168d1eab30bf0502fb18df0bd644379d");
+    }, "8fbf861086a2a7a10e2b4454a0ce08b3", "df17f7f3b8fb4b660f8dde2406e65db6");
     final SupportSQLiteOpenHelper.Configuration _sqliteConfig = SupportSQLiteOpenHelper.Configuration.builder(config.context).name(config.name).callback(_openCallback).build();
     final SupportSQLiteOpenHelper _helper = config.sqliteOpenHelperFactory.create(_sqliteConfig);
     return _helper;

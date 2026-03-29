@@ -49,13 +49,21 @@ class WardrobeRepository(
         outfitDao.deleteOutfit(outfitId)
     }
 
-    suspend fun updateOutfit(outfitId: Long, newItemIds: List<Long>, oldItemIds: List<Long>, notes: String = "") {
+    // 导入专用：直接插入 outfit，不递增 wearCount（wearCount 已在 clothing 数据中）
+    suspend fun importOutfit(date: Long, itemIds: List<Long>, notes: String, photoPath: String) {
+        val outfitId = outfitDao.insertOutfit(OutfitLog(date = date, notes = notes, photoPath = photoPath))
+        itemIds.forEach { clothingId ->
+            outfitDao.insertCrossRef(OutfitClothingCrossRef(outfitId, clothingId))
+        }
+    }
+
+    suspend fun updateOutfit(outfitId: Long, newItemIds: List<Long>, oldItemIds: List<Long>, notes: String = "", photoPath: String = "", date: Long) {
         oldItemIds.forEach { clothingDao.decrementWearCount(it) }
         outfitDao.clearOutfitItems(outfitId)
         newItemIds.forEach { clothingId ->
             outfitDao.insertCrossRef(OutfitClothingCrossRef(outfitId, clothingId))
             clothingDao.incrementWearCount(clothingId)
         }
-        outfitDao.insertOutfit(OutfitLog(id = outfitId, date = System.currentTimeMillis(), notes = notes))
+        outfitDao.updateOutfitLog(OutfitLog(id = outfitId, date = date, notes = notes, photoPath = photoPath))
     }
 }
