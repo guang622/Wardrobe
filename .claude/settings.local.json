@@ -3,7 +3,8 @@
     "allow": [
       "WebFetch(domain:www.looklog.vip)",
       "mcp__ide__executeCode",
-      "WebSearch"
+      "WebSearch",
+      "mcp__ide__getDiagnostics"
     ]
   }
 }

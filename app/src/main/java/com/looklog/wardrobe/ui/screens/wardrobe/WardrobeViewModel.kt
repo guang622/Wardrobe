@@ -1,16 +1,23 @@
 package com.looklog.wardrobe.ui.screens.wardrobe
 
+import android.content.Context
+import android.graphics.BitmapFactory
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.looklog.wardrobe.WardrobeApp
+import com.looklog.wardrobe.ai.CategoryClassifier
 import com.looklog.wardrobe.data.WardrobeRepository
 import com.looklog.wardrobe.data.entity.ClothingCategory
 import com.looklog.wardrobe.data.entity.ClothingItem
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FileOutputStream
 
 enum class SortOrder(val label: String) {
     NEWEST("最新添加"),
@@ -39,7 +46,6 @@ class WardrobeViewModel(private val repository: WardrobeRepository) : ViewModel(
         items.filter { item ->
             (cat == null || item.category == cat) &&
             (query.isBlank() || item.name.contains(query, ignoreCase = true) ||
-                item.brand.contains(query, ignoreCase = true) ||
                 item.color.contains(query, ignoreCase = true))
         }.let { filtered ->
             when (sort) {
@@ -73,9 +79,47 @@ class WardrobeViewModel(private val repository: WardrobeRepository) : ViewModel(
 
     fun deleteItem(item: ClothingItem) = viewModelScope.launch {
         repository.deleteItem(item)
-        // Delete image files from disk
         runCatching { java.io.File(item.imagePath).delete() }
         runCatching { java.io.File(item.originalImagePath).delete() }
+    }
+
+    data class BatchImportProgress(val done: Int, val total: Int)
+    private val _batchProgress = MutableStateFlow<BatchImportProgress?>(null)
+    val batchProgress: StateFlow<BatchImportProgress?> = _batchProgress.asStateFlow()
+
+    fun batchImport(context: Context, paths: List<String>) {
+        viewModelScope.launch {
+            _batchProgress.value = BatchImportProgress(0, paths.size)
+            paths.forEachIndexed { index, rawPath ->
+                try {
+                    val bitmap = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(rawPath) } ?: return@forEachIndexed
+                    val category = withContext(Dispatchers.Default) { CategoryClassifier.classify(bitmap) }
+                    val savedPath = withContext(Dispatchers.IO) {
+                        val dir = File(context.filesDir, "wardrobe")
+                        dir.mkdirs()
+                        val file = File(dir, "item_${System.currentTimeMillis()}_$index.jpg")
+                        FileOutputStream(file).use { bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 92, it) }
+                        file.absolutePath
+                    }
+                    repository.insertItem(
+                        ClothingItem(
+                            name = category.label,
+                            category = category,
+                            brand = "",
+                            color = "",
+                            price = 0.0,
+                            purchaseDate = System.currentTimeMillis(),
+                            imagePath = savedPath,
+                            originalImagePath = rawPath,
+                            wearCount = 0,
+                            notes = ""
+                        )
+                    )
+                } catch (_: Exception) {}
+                _batchProgress.value = BatchImportProgress(index + 1, paths.size)
+            }
+            _batchProgress.value = null
+        }
     }
 
     companion object {

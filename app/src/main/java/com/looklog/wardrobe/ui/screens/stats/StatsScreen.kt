@@ -2,6 +2,7 @@ package com.looklog.wardrobe.ui.screens.stats
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,6 +28,7 @@ fun StatsScreen(viewModel: StatsViewModel) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0),
         topBar = {
             TopAppBar(
                 title = { Text("统计", fontWeight = FontWeight.Bold) },
@@ -53,7 +55,7 @@ fun StatsScreen(viewModel: StatsViewModel) {
                     SummaryCard(modifier = Modifier.weight(1f), label = "衣物总数",
                         value = "${state.totalItems}", unit = "件")
                     SummaryCard(modifier = Modifier.weight(1f), label = "衣橱总价值",
-                        value = "¥${state.totalValue.toInt()}", unit = "")
+                        value = "¥${"%.2f".format(state.totalValue)}", unit = "")
                 }
             }
             item {
@@ -222,7 +224,7 @@ fun WornRankRow(item: ClothingItem) {
             )
             if (item.price > 0 && item.wearCount > 0) {
                 Text(
-                    "¥${ "%.1f".format(item.costPerWear) }/次",
+                    "¥${"%.2f".format(item.costPerWear)}/次",
                     style = MaterialTheme.typography.labelSmall,
                     color = Gray500
                 )

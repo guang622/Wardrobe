@@ -2,12 +2,17 @@ package com.looklog.wardrobe.ui.screens.detail
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +42,36 @@ fun ItemDetailScreen(
     val item by viewModel.item.collectAsStateWithLifecycle()
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showEditDialog by remember { mutableStateOf(false) }
+    var showPreview by remember { mutableStateOf(false) }
+
+    // 全屏图片预览
+    if (showPreview && item != null) {
+        Dialog(
+            onDismissRequest = { showPreview = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black)
+                    .clickable { showPreview = false },
+                contentAlignment = Alignment.Center
+            ) {
+                AsyncImage(
+                    model = File(item!!.imagePath),
+                    contentDescription = item!!.name,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize()
+                )
+                IconButton(
+                    onClick = { showPreview = false },
+                    modifier = Modifier.align(Alignment.TopEnd).padding(16.dp)
+                ) {
+                    Icon(Icons.Outlined.Close, contentDescription = "关闭", tint = Color.White)
+                }
+            }
+        }
+    }
 
     if (showEditDialog && item != null) {
         EditItemDialog(
@@ -67,6 +102,7 @@ fun ItemDetailScreen(
     }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0),
         topBar = {
             TopAppBar(
                 title = { Text("衣物详情", fontWeight = FontWeight.SemiBold) },
@@ -106,6 +142,7 @@ fun ItemDetailScreen(
                     .fillMaxWidth()
                     .height(280.dp)
                     .background(Gray100)
+                    .clickable { showPreview = true }
             ) {
                 AsyncImage(
                     model = File(clothing.imagePath),
@@ -115,6 +152,16 @@ fun ItemDetailScreen(
                         .fillMaxSize()
                         .padding(16.dp)
                 )
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(12.dp)
+                        .clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.4f))
+                        .padding(6.dp)
+                ) {
+                    Icon(Icons.Outlined.ZoomIn, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                }
             }
 
             Spacer(Modifier.height(16.dp))
@@ -188,9 +235,6 @@ fun ItemDetailScreen(
                     .format(Date(clothing.purchaseDate))
                 InfoRow(label = "购买日期", value = dateStr)
 
-                if (clothing.brand.isNotBlank()) {
-                    InfoRow(label = "品牌", value = clothing.brand)
-                }
                 if (clothing.color.isNotBlank()) {
                     InfoRow(label = "颜色", value = clothing.color)
                 }
@@ -292,9 +336,8 @@ fun EditItemDialog(
     onSave: (ClothingItem) -> Unit
 ) {
     var name by remember { mutableStateOf(item.name) }
-    var brand by remember { mutableStateOf(item.brand) }
     var color by remember { mutableStateOf(item.color) }
-    var price by remember { mutableStateOf(if (item.price > 0) item.price.toInt().toString() else "") }
+    var price by remember { mutableStateOf(if (item.price > 0) "%.2f".format(item.price) else "") }
     var notes by remember { mutableStateOf(item.notes) }
     var selectedCategory by remember { mutableStateOf(item.category) }
     var expandedCategory by remember { mutableStateOf(false) }
@@ -391,16 +434,8 @@ fun EditItemDialog(
                 )
                 OutlinedTextField(
                     value = price,
-                    onValueChange = { price = it.filter { c -> c.isDigit() } },
+                    onValueChange = { price = it.filter { c -> c.isDigit() || c == '.' } },
                     label = { Text("价格（元）") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = fieldColors
-                )
-                OutlinedTextField(
-                    value = brand,
-                    onValueChange = { brand = it },
-                    label = { Text("品牌") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     colors = fieldColors
@@ -431,7 +466,6 @@ fun EditItemDialog(
                             item.copy(
                                 name = name.trim(),
                                 category = selectedCategory,
-                                brand = brand.trim(),
                                 color = color.trim(),
                                 price = price.toDoubleOrNull() ?: item.price,
                                 purchaseDate = purchaseDate,

@@ -7,12 +7,14 @@ enum class ClothingCategory(val label: String) {
     TOP("上衣"),
     BOTTOM("裤子"),
     SKIRT("裙子"),
-    DRESS("连衣裙"),
+    DRESS("套装"),
     OUTERWEAR("外套"),
     SHOES("鞋子"),
     BAG("包袋"),
     ACCESSORY("配饰"),
-    OTHER("其他")
+    SLEEPWEAR("睡衣"),
+    RARELY_WORN("不咋穿"),
+    OTHER("吊带")
 }
 
 @Entity(tableName = "clothing_items")

@@ -13,7 +13,9 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.looklog.wardrobe.ui.theme.MintGreen
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -74,7 +76,7 @@ fun WardrobeNavGraph() {
             if (showBottomBar) {
                 NavigationBar(
                     tonalElevation = 0.dp,
-                    containerColor = MaterialTheme.colorScheme.background
+                    containerColor = MintGreen
                 ) {
                     tabItems.forEach { item ->
                         val selected = currentDest?.hierarchy?.any { it.route == item.screen.route } == true
@@ -90,11 +92,11 @@ fun WardrobeNavGraph() {
                             icon = { Icon(item.icon, contentDescription = item.screen.label) },
                             label = { Text(item.screen.label) },
                             colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = MaterialTheme.colorScheme.onBackground,
-                                selectedTextColor = MaterialTheme.colorScheme.onBackground,
+                                selectedIconColor = Color(0xFF2E7D32),
+                                selectedTextColor = Color(0xFF2E7D32),
                                 unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                 unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                indicatorColor = MaterialTheme.colorScheme.background
+                                indicatorColor = MintGreen
                             )
                         )
                     }
@@ -105,7 +107,7 @@ fun WardrobeNavGraph() {
         NavHost(
             navController = navController,
             startDestination = Screen.Outfit.route,
-            modifier = Modifier.padding(innerPadding),
+            modifier = Modifier.padding(bottom = innerPadding.calculateBottomPadding()),
             enterTransition = { fadeIn() },
             exitTransition = { fadeOut() },
             popEnterTransition = { fadeIn() },
@@ -119,7 +121,13 @@ fun WardrobeNavGraph() {
                 val vm: WardrobeViewModel = viewModel(factory = WardrobeViewModel.Factory)
                 WardrobeScreen(
                     viewModel = vm,
-                    onAddClick = { navController.navigate(Screen.Camera.route) },
+                    onCameraClick = { navController.navigate(Screen.Camera.route) },
+                    onGalleryImages = { paths ->
+                        paths.forEach { path ->
+                            val encoded = java.net.URLEncoder.encode(path, "UTF-8")
+                            navController.navigate("add_item/$encoded")
+                        }
+                    },
                     onItemClick = { id -> navController.navigate("detail/$id") }
                 )
             }
@@ -148,7 +156,14 @@ fun WardrobeNavGraph() {
                 val imagePath = java.net.URLDecoder.decode(encoded, "UTF-8")
                 val vm: AddItemViewModel = viewModel(factory = AddItemViewModel.Factory)
                 AddItemScreen(vm, rawImagePath = imagePath,
-                    onSaved = { navController.popBackStack(Screen.Wardrobe.route, false) },
+                    onSaved = {
+                        val prevRoute = navController.previousBackStackEntry?.destination?.route
+                        if (prevRoute != null && prevRoute.startsWith("add_item")) {
+                            navController.popBackStack()
+                        } else {
+                            navController.popBackStack(Screen.Wardrobe.route, false)
+                        }
+                    },
                     onBack = { navController.popBackStack() })
             }
             composable(

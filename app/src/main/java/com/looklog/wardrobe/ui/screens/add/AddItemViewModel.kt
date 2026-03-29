@@ -62,7 +62,6 @@ class AddItemViewModel(private val repository: WardrobeRepository) : ViewModel()
         processedBitmap: Bitmap,
         name: String,
         category: ClothingCategory,
-        brand: String,
         color: String,
         price: Double,
         notes: String,
@@ -87,7 +86,7 @@ class AddItemViewModel(private val repository: WardrobeRepository) : ViewModel()
                     ClothingItem(
                         name = name.ifBlank { category.label },
                         category = category,
-                        brand = brand,
+                        brand = "",
                         color = color,
                         price = price,
                         purchaseDate = purchaseDate,
@@ -104,6 +103,28 @@ class AddItemViewModel(private val repository: WardrobeRepository) : ViewModel()
                 _isSaving.value = false
             }
         }
+    }
+
+    fun quickSaveItem(
+        context: Context,
+        rawImagePath: String,
+        processedBitmap: Bitmap,
+        suggestedCategory: ClothingCategory,
+        onSuccess: () -> Unit
+    ) {
+        saveItem(
+            context = context,
+            rawImagePath = rawImagePath,
+            processedBitmap = processedBitmap,
+            name = "",
+            category = suggestedCategory,
+            color = "",
+            price = 0.0,
+            notes = "",
+            wearCount = 0,
+            purchaseDate = System.currentTimeMillis(),
+            onSuccess = onSuccess
+        )
     }
 
     companion object {

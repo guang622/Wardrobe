@@ -1,52 +1,100 @@
-# LookLog Android
+# Wardrobe 衣橱管理
 
-衣橱笔记 — LookLog iOS 版的 Android 复刻。完全本地存储，无需注册，极简设计。
+一款完全本地化的 Android 衣橱管理应用，无需注册，隐私优先，极简设计风格。
 
-## 功能
+---
 
-- **拍照记录**：CameraX 拍照，AI 自动抠图（ML Kit Subject Segmentation）
-- **品类识别**：ML Kit Image Labeling 自动识别衣物品类
-- **衣橱管理**：按品类筛选，支持搜索
-- **穿搭记录**：每日穿搭打卡，记录穿着次数
-- **统计分析**：穿着次数、实际成本（价格÷穿着次数）、品类分布
-- **本地隐私**：Room 数据库本地存储，图片存储在应用私有目录
+## 功能介绍
+
+### 衣橱
+- **添加衣物**：拍照后 AI 自动识别品类、自动抠图；支持设置名称、品类、品牌、颜色、价格、购买日期、已穿次数、备注
+- **网格浏览**：2 列网格展示所有衣物，显示价格、穿着次数与单次成本
+- **分类筛选**：顶部横向分类 Tab，快速切换品类
+- **搜索**：点击搜索图标，按名称/品牌/颜色实时过滤
+- **排序**：支持按最新添加、名称、价格（高→低 / 低→高）、穿着最多、性价比最高排序
+- **快速记录穿着**：每张衣物卡片右下角绿色加号，一键 +1 穿着次数
+
+### 衣物详情
+- 查看完整信息：主图、名称、分类、品牌、颜色、价格、购买日期、穿着次数、单次成本、备注
+- **编辑**：点击右上角编辑图标，弹窗修改所有字段（含购买日期选择器）
+- **穿着次数增减器**：详情页直接 − / + 调整穿着次数
+- **今日穿搭**：一键跳转至穿搭日记记录当天穿搭
+- **断舍离**：标记不再需要的衣物
+- **删除**：二次确认后删除衣物及图片文件
+
+### 穿搭日记（时间线）
+- 时间线布局，按日期倒序展示穿搭记录
+- 点击日历图标选择日期
+- 每条记录支持添加**穿搭照片**（拍照或从相册选择）
+- 照片左上角显示完整日期（格式：2024年3月28日 星期四）
+- 无照片的记录在卡片顶部显示日期
+- 支持多选衣物单品记录今日穿搭
+- 点击照片或衣物缩略图可**全屏预览**
+- 支持删除穿搭记录
+
+### 统计
+- 衣橱总件数与总价值
+- 各品类数量分布
+- 穿着频率排行
+
+### 设置
+- 完全本地存储，数据不上传任何服务器
+
+---
+
+## 使用指南
+
+### 添加第一件衣物
+1. 进入「衣橱」页，点击右下角绿色 **+** 按钮
+2. 进入相机页面，拍摄衣物照片（或从相册选取）
+3. AI 自动处理图片并识别品类
+4. 填写衣物信息：购买日期和已穿次数在前，价格等在后
+5. 点击「保存到衣橱」
+
+### 记录今日穿搭
+1. 进入「时间线」页，点击右下角 **+** 按钮
+2. 可选：拍照或从相册选取今日穿搭照片
+3. 在衣物网格中勾选今天穿的单品
+4. 点击「保存」
+
+### 编辑衣物信息
+- 在衣物详情页点击右上角编辑图标
+- 修改任意字段后点击「保存」
+
+### 快速更新穿着次数
+- 衣橱列表：每张卡片右下角绿色 **+** 一键记录
+- 衣物详情：使用 − count + 增减器精确调整
+
+---
 
 ## 构建
 
 ### 前置要求
-
 - Android Studio Hedgehog（2023.1.1）或更高
 - JDK 17
-- Android SDK 34
+- Android SDK 34（minSdk 26，即 Android 8.0+）
 
 ### 步骤
-
-1. 生成 Gradle Wrapper（如果没有 `gradlew` 文件）：
-   ```
-   gradle wrapper --gradle-version 8.6
-   ```
-
-2. 用 Android Studio 打开 `D:/Wardrobe` 目录
-
-3. 等待 Gradle 同步完成
-
-4. 连接 Android 设备（或启动模拟器，需 Android 8.0+）
-
-5. 点击 Run 或执行：
-   ```
+1. 用 Android Studio 打开项目根目录
+2. 等待 Gradle 同步完成
+3. 连接 Android 设备或启动模拟器
+4. 点击 Run，或执行：
+   ```bash
    ./gradlew installDebug
    ```
+
+---
 
 ## 项目结构
 
 ```
 app/src/main/java/com/looklog/wardrobe/
-├── LookLogApp.kt              # Application，初始化 DB 和 Repository
+├── WardrobeApp.kt             # Application，初始化 DB 和 Repository
 ├── MainActivity.kt            # 单 Activity 入口
 ├── data/
 │   ├── entity/                # Room 实体：ClothingItem, OutfitLog, CrossRef
 │   ├── dao/                   # DAO 接口
-│   ├── WardrobeDatabase.kt    # Room 数据库
+│   ├── WardrobeDatabase.kt    # Room 数据库（v2，含迁移）
 │   └── WardrobeRepository.kt  # 数据访问层
 ├── ai/
 │   ├── BackgroundRemover.kt   # ML Kit 抠图
@@ -55,12 +103,15 @@ app/src/main/java/com/looklog/wardrobe/
     ├── theme/                 # Material3 主题（iOS 风格极简配色）
     ├── navigation/            # Compose Navigation 路由
     └── screens/
-        ├── wardrobe/          # 衣橱主页
+        ├── wardrobe/          # 衣橱主页 + 搜索 + 排序
         ├── add/               # 拍照 + 添加衣物流程
-        ├── detail/            # 单品详情
-        ├── outfit/            # 每日穿搭记录
-        └── stats/             # 统计页
+        ├── detail/            # 单品详情 + 编辑弹窗
+        ├── outfit/            # 穿搭日记时间线
+        ├── stats/             # 统计页
+        └── settings/          # 设置页
 ```
+
+---
 
 ## 技术栈
 
@@ -74,3 +125,10 @@ app/src/main/java/com/looklog/wardrobe/
 | AI 抠图 | ML Kit Selfie Segmentation |
 | AI 品类 | ML Kit Image Labeling |
 | 图片加载 | Coil 2.6 |
+| 图片选择 | ActivityResultContracts |
+
+---
+
+## 隐私说明
+
+所有数据（衣物信息、图片、穿搭记录）均存储在设备本地，不联网，不上传任何服务器。

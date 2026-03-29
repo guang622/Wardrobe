@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -13,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowBackIosNew
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.FlashOn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -47,13 +49,31 @@ fun AddItemScreen(
         viewModel.processImage(context, rawImagePath)
     }
 
+    val currentState = uiState
+
     Scaffold(
+        contentWindowInsets = WindowInsets(0),
         topBar = {
             TopAppBar(
                 title = { Text("添加衣物", fontWeight = FontWeight.SemiBold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.Outlined.ArrowBackIosNew, contentDescription = "返回")
+                    }
+                },
+                actions = {
+                    if (currentState is AddItemUiState.Ready && !isSaving) {
+                        IconButton(onClick = {
+                            viewModel.quickSaveItem(
+                                context,
+                                rawImagePath,
+                                currentState.processedBitmap,
+                                currentState.suggestedCategory,
+                                onSuccess = onSaved
+                            )
+                        }) {
+                            Icon(Icons.Outlined.FlashOn, contentDescription = "快速保存", tint = Color(0xFF34C759))
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -91,7 +111,6 @@ fun AddItemScreen(
             is AddItemUiState.Ready -> {
                 var name by remember { mutableStateOf("") }
                 var category by remember { mutableStateOf(state.suggestedCategory) }
-                var brand by remember { mutableStateOf("") }
                 var color by remember { mutableStateOf("") }
                 var priceText by remember { mutableStateOf("") }
                 var notes by remember { mutableStateOf("") }
@@ -212,17 +231,6 @@ fun AddItemScreen(
                         colors = fieldColors
                     )
 
-                    // Brand
-                    OutlinedTextField(
-                        value = brand,
-                        onValueChange = { brand = it },
-                        label = { Text("品牌（选填）") },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        singleLine = true,
-                        colors = fieldColors
-                    )
-
                     // Color
                     OutlinedTextField(
                         value = color,
@@ -252,7 +260,7 @@ fun AddItemScreen(
                             val wearCount = wearCountText.toIntOrNull() ?: 0
                             viewModel.saveItem(
                                 context, rawImagePath, state.processedBitmap,
-                                name, category, brand, color, price, notes,
+                                name, category, color, price, notes,
                                 wearCount = wearCount,
                                 purchaseDate = purchaseDate,
                                 onSuccess = onSaved
