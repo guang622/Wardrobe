@@ -15,6 +15,8 @@ class WardrobeRepository(
 ) {
     // Clothing
     fun getAllItems(): Flow<List<ClothingItem>> = clothingDao.getAllItems()
+    suspend fun existsByCreatedAt(createdAt: Long): Boolean = clothingDao.countByCreatedAt(createdAt) > 0
+    suspend fun outfitExistsByDate(date: Long): Boolean = outfitDao.countByDate(date) > 0
     fun getItemsByCategory(category: ClothingCategory) = clothingDao.getItemsByCategory(category)
     fun getItemById(id: Long) = clothingDao.getItemById(id)
     suspend fun insertItem(item: ClothingItem): Long = clothingDao.insertItem(item)
@@ -33,9 +35,9 @@ class WardrobeRepository(
     // Outfits
     fun getAllOutfitsWithItems(): Flow<List<OutfitWithItems>> = outfitDao.getAllOutfitsWithItems()
     fun getOutfitByDate(date: Long): Flow<OutfitWithItems?> = outfitDao.getOutfitByDate(date)
-    fun getRecentOutfits(): Flow<List<OutfitWithItems>> = outfitDao.getRecentOutfits()
     fun getTotalOutfitDays(): Flow<Int> = outfitDao.getTotalOutfitDays()
 
+    // 正常记录穿搭：插入 outfit 并递增每件衣物的 wearCount
     suspend fun saveOutfit(date: Long, itemIds: List<Long>, notes: String = "", photoPath: String = "") {
         val outfitId = outfitDao.insertOutfit(OutfitLog(date = date, notes = notes, photoPath = photoPath))
         itemIds.forEach { clothingId ->

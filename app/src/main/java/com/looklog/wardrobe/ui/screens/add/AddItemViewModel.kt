@@ -46,16 +46,18 @@ class AddItemViewModel(private val repository: WardrobeRepository) : ViewModel()
         viewModelScope.launch {
             _uiState.value = AddItemUiState.Processing
             try {
-                val bitmap = withContext(Dispatchers.IO) {
-                    BitmapFactory.decodeFile(rawImagePath)
+                val (bitmap, category) = withContext(Dispatchers.IO) {
+                    val bmp = BitmapFactory.decodeFile(rawImagePath)
+                    val cat = CategoryClassifier.classify(bmp)
+                    Pair(bmp, cat)
                 }
-                val category = CategoryClassifier.classify(bitmap)
                 _uiState.value = AddItemUiState.Ready(bitmap, category)
             } catch (e: Exception) {
                 _uiState.value = AddItemUiState.Error(e.message ?: "处理失败")
             }
         }
     }
+
 
     fun saveItem(
         context: Context,
@@ -98,6 +100,7 @@ class AddItemViewModel(private val repository: WardrobeRepository) : ViewModel()
                         season = season
                     )
                 )
+                runCatching { File(rawImagePath).delete() }
                 onSuccess()
             } catch (e: Exception) {
                 _uiState.value = AddItemUiState.Error(e.message ?: "保存失败")

@@ -24,7 +24,8 @@ data class StatsUiState(
     val mostWorn: List<ClothingItem> = emptyList(),
     val leastWorn: List<ClothingItem> = emptyList(),
     val categoryBreakdown: Map<ClothingCategory, Int> = emptyMap(),
-    val monthlyOutfits: List<Pair<String, Int>> = emptyList()
+    val monthlyOutfits: List<Pair<String, Int>> = emptyList(),
+    val dormantItems: List<ClothingItem> = emptyList()
 )
 
 private data class CounterState(
@@ -71,6 +72,13 @@ class StatsViewModel(private val repository: WardrobeRepository) : ViewModel() {
             .sortedBy { it.key }
             .takeLast(6)
             .map { Pair(it.key.removePrefix(it.key.substringBefore("年") + "年"), it.value.size) }
+
+        val wornIds = outfits
+            .filter { it.outfit.date >= System.currentTimeMillis() - 90L * 24 * 60 * 60 * 1000 }
+            .flatMap { it.items.map { item -> item.id } }
+            .toSet()
+        val dormantItems = l.allItems.filter { it.id !in wornIds }
+
         StatsUiState(
             totalItems = c.totalItems,
             totalValue = c.totalValue,
@@ -80,7 +88,8 @@ class StatsViewModel(private val repository: WardrobeRepository) : ViewModel() {
             mostWorn = l.mostWorn,
             leastWorn = l.leastWorn,
             categoryBreakdown = breakdown,
-            monthlyOutfits = monthlyOutfits
+            monthlyOutfits = monthlyOutfits,
+            dormantItems = dormantItems
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), StatsUiState())
 

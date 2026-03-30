@@ -108,6 +108,30 @@ fun StatsScreen(viewModel: StatsViewModel) {
                 items(state.leastWorn) { item -> WornRankRow(item = item) }
             }
 
+            // 躺尸清单
+            if (state.dormantItems.isNotEmpty()) {
+                item {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        SectionTitle("躺尸清单")
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = Color(0xFFFF9500).copy(alpha = 0.15f)
+                        ) {
+                            Text(
+                                "90天未穿",
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color(0xFFFF9500)
+                            )
+                        }
+                    }
+                }
+                items(state.dormantItems) { item -> WornRankRow(item = item) }
+            }
+
             item { Spacer(Modifier.height(16.dp)) }
         }
     }

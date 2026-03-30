@@ -11,6 +11,10 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.text.style.TextAlign
+import java.util.Calendar as JCalendar
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -40,7 +44,7 @@ import java.util.*
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OutfitScreen(viewModel: OutfitViewModel) {
-    val recentOutfits by viewModel.recentOutfits.collectAsStateWithLifecycle()
+    val allOutfits by viewModel.allOutfits.collectAsStateWithLifecycle()
     val allItems by viewModel.allItems.collectAsStateWithLifecycle()
     val selectedIds by viewModel.selectedItemIds.collectAsStateWithLifecycle()
     val outfitPhotoPath by viewModel.outfitPhotoPath.collectAsStateWithLifecycle()
@@ -48,37 +52,36 @@ fun OutfitScreen(viewModel: OutfitViewModel) {
     val todayOutfit by viewModel.todayOutfit.collectAsStateWithLifecycle()
     val editingOutfit by viewModel.editingOutfit.collectAsStateWithLifecycle()
     val hasTodayRecord = todayOutfit != null
+    val calendarOutfitsByDate = remember(allOutfits) {
+        allOutfits.associateBy { it.outfit.date }
+    }
 
     var showAddSheet by remember { mutableStateOf(false) }
-    var showDatePicker by remember { mutableStateOf(false) }
+    var showCalendarSheet by remember { mutableStateOf(false) }
     var previewImagePath by remember { mutableStateOf<String?>(null) }
     var pendingDeleteOutfit by remember { mutableStateOf<OutfitWithItems?>(null) }
     val listState = rememberLazyListState()
 
-    // 日历选择日期后滚动到对应记录
-    LaunchedEffect(selectedDate, recentOutfits) {
-        val targetIndex = recentOutfits.indexOfFirst { it.outfit.date == selectedDate }
+    // 选择日期后滚动到对应记录
+    LaunchedEffect(selectedDate, allOutfits) {
+        val targetIndex = allOutfits.indexOfFirst { it.outfit.date == selectedDate }
         if (targetIndex >= 0) {
-            listState.animateScrollToItem(targetIndex + 1)
+            val offset = if (!hasTodayRecord) 1 else 0
+            listState.animateScrollToItem(targetIndex + offset)
         }
     }
 
-    // 日期选择器
-    if (showDatePicker) {
-        val datePickerState = rememberDatePickerState(initialSelectedDateMillis = selectedDate)
-        DatePickerDialog(
-            onDismissRequest = { showDatePicker = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    datePickerState.selectedDateMillis?.let { viewModel.selectDate(it) }
-                    showDatePicker = false
-                }) { Text("确定") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) { Text("取消") }
-            }
-        ) {
-            DatePicker(state = datePickerState)
+    // 日历 BottomSheet
+    if (showCalendarSheet) {
+        ModalBottomSheet(onDismissRequest = { showCalendarSheet = false }) {
+            OutfitCalendarView(
+                outfitsByDate = calendarOutfitsByDate,
+                onDayClick = { millis, _ ->
+                    viewModel.selectDate(millis)
+                    showCalendarSheet = false
+                }
+            )
+            Spacer(Modifier.height(24.dp))
         }
     }
 
@@ -157,8 +160,11 @@ fun OutfitScreen(viewModel: OutfitViewModel) {
             TopAppBar(
                 title = { Text("我的穿搭日记", fontWeight = FontWeight.Bold) },
                 actions = {
-                    IconButton(onClick = { showDatePicker = true }) {
+                    IconButton(onClick = { showCalendarSheet = true }) {
                         Icon(Icons.Outlined.CalendarMonth, contentDescription = "日历")
+                    }
+                    IconButton(onClick = { showAddSheet = true }) {
+                        Icon(Icons.Outlined.Add, contentDescription = "记录穿搭")
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -172,15 +178,14 @@ fun OutfitScreen(viewModel: OutfitViewModel) {
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 88.dp),
-                reverseLayout = true
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 24.dp)
             ) {
                 item {
                     if (!hasTodayRecord) {
                         TimelineEmptyDay(onAdd = { showAddSheet = true })
                     }
                 }
-                items(recentOutfits, key = { it.outfit.id }) { outfitWithItems ->
+                items(allOutfits, key = { it.outfit.id }) { outfitWithItems ->
                     TimelineOutfitItem(
                         outfitWithItems = outfitWithItems,
                         onDelete = { pendingDeleteOutfit = outfitWithItems },
@@ -193,16 +198,6 @@ fun OutfitScreen(viewModel: OutfitViewModel) {
                 }
             }
 
-            FloatingActionButton(
-                onClick = { showAddSheet = true },
-                modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp),
-                containerColor = Color(0xFF34C759),
-                contentColor = Color.White,
-                shape = CircleShape,
-                elevation = FloatingActionButtonDefaults.elevation(4.dp)
-            ) {
-                Icon(Icons.Outlined.Add, contentDescription = "记录穿搭", modifier = Modifier.size(28.dp))
-            }
         }
     }
 }
@@ -566,6 +561,155 @@ fun AddOutfitSheet(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+fun OutfitCalendarView(
+    outfitsByDate: Map<Long, OutfitWithItems>,
+    onDayClick: (Long, OutfitWithItems?) -> Unit
+) {
+    var displayYear by remember { mutableStateOf(JCalendar.getInstance().get(JCalendar.YEAR)) }
+    var displayMonth by remember { mutableStateOf(JCalendar.getInstance().get(JCalendar.MONTH)) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+    ) {
+        // 月份导航
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = {
+                if (displayMonth == 0) { displayMonth = 11; displayYear-- }
+                else displayMonth--
+            }) {
+                Icon(Icons.Outlined.ArrowBackIosNew, contentDescription = "上月", modifier = Modifier.size(18.dp))
+            }
+            Text(
+                "${displayYear}年${displayMonth + 1}月",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            IconButton(onClick = {
+                if (displayMonth == 11) { displayMonth = 0; displayYear++ }
+                else displayMonth++
+            }) {
+                Icon(Icons.Outlined.ArrowForwardIos, contentDescription = "下月", modifier = Modifier.size(18.dp))
+            }
+        }
+
+        Spacer(Modifier.height(8.dp))
+
+        // 星期标题
+        val weekDays = listOf("日", "一", "二", "三", "四", "五", "六")
+        Row(modifier = Modifier.fillMaxWidth()) {
+            weekDays.forEach { day ->
+                Text(
+                    day,
+                    modifier = Modifier.weight(1f),
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Gray500
+                )
+            }
+        }
+
+        Spacer(Modifier.height(4.dp))
+
+        // 计算当月日历格子
+        val cal = JCalendar.getInstance().apply {
+            set(JCalendar.YEAR, displayYear)
+            set(JCalendar.MONTH, displayMonth)
+            set(JCalendar.DAY_OF_MONTH, 1)
+        }
+        val firstDayOfWeek = cal.get(JCalendar.DAY_OF_WEEK) - 1 // 0=日
+        val daysInMonth = cal.getActualMaximum(JCalendar.DAY_OF_MONTH)
+        val totalCells = firstDayOfWeek + daysInMonth
+        val rows = (totalCells + 6) / 7
+
+        repeat(rows) { row ->
+            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                repeat(7) { col ->
+                    val dayNum = row * 7 + col - firstDayOfWeek + 1
+                    if (dayNum < 1 || dayNum > daysInMonth) {
+                        Box(modifier = Modifier.weight(1f).aspectRatio(1f))
+                    } else {
+                        val dayCal = JCalendar.getInstance().apply {
+                            set(JCalendar.YEAR, displayYear)
+                            set(JCalendar.MONTH, displayMonth)
+                            set(JCalendar.DAY_OF_MONTH, dayNum)
+                            set(JCalendar.HOUR_OF_DAY, 0)
+                            set(JCalendar.MINUTE, 0)
+                            set(JCalendar.SECOND, 0)
+                            set(JCalendar.MILLISECOND, 0)
+                        }
+                        val dayMillis = dayCal.timeInMillis
+                        val outfit = outfitsByDate[dayMillis]
+                        CalendarDayCell(
+                            day = dayNum,
+                            outfit = outfit,
+                            modifier = Modifier.weight(1f),
+                            onClick = { onDayClick(dayMillis, outfit) }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun CalendarDayCell(
+    day: Int,
+    outfit: OutfitWithItems?,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    val today = JCalendar.getInstance()
+    val isToday = outfit == null && run {
+        // 仅用于高亮今天
+        false // 简单处理，不高亮
+    }
+    Box(
+        modifier = modifier
+            .aspectRatio(1f)
+            .padding(2.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(if (outfit != null) Color(0xFFE8F5E9) else Gray100)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        if (outfit != null) {
+            val imgPath = outfit.outfit.photoPath.ifBlank {
+                outfit.items.firstOrNull()?.imagePath ?: ""
+            }
+            if (imgPath.isNotBlank()) {
+                AsyncImage(
+                    model = File(imgPath),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+            // 日期数字叠加
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(3.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(Color.Black.copy(alpha = 0.4f))
+                    .padding(horizontal = 3.dp, vertical = 1.dp)
+            ) {
+                Text("$day", style = MaterialTheme.typography.labelSmall, color = Color.White)
+            }
+        } else {
+            Text("$day", style = MaterialTheme.typography.labelSmall, color = Gray500)
         }
     }
 }

@@ -17,6 +17,9 @@ interface ClothingDao {
     @Query("SELECT * FROM clothing_items WHERE id = :id")
     fun getItemById(id: Long): Flow<ClothingItem?>
 
+    @Query("SELECT COUNT(*) FROM clothing_items WHERE createdAt = :createdAt")
+    suspend fun countByCreatedAt(createdAt: Long): Int
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertItem(item: ClothingItem): Long
 
@@ -44,6 +47,6 @@ interface ClothingDao {
     @Query("SELECT * FROM clothing_items ORDER BY wearCount DESC LIMIT 5")
     fun getMostWorn(): Flow<List<ClothingItem>>
 
-    @Query("SELECT * FROM clothing_items WHERE wearCount > 0 ORDER BY wearCount ASC LIMIT 5")
+    @Query("SELECT * FROM clothing_items ORDER BY wearCount ASC LIMIT 5")
     fun getLeastWorn(): Flow<List<ClothingItem>>
 }

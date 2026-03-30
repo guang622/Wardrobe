@@ -45,6 +45,7 @@ class SettingsViewModel(
     private val appContext: Context
 ) : ViewModel() {
 
+
     private val _exportState = MutableStateFlow<ExportState>(ExportState.Idle)
     val exportState: StateFlow<ExportState> = _exportState.asStateFlow()
 
@@ -70,6 +71,7 @@ class SettingsViewModel(
                 obj.put("purchaseDate", item.purchaseDate)
                 obj.put("notes", item.notes)
                 obj.put("imagePath", File(item.imagePath).name)
+                obj.put("createdAt", item.createdAt)
                 itemsArray.put(obj)
             }
 
@@ -166,6 +168,12 @@ class SettingsViewModel(
                     if (srcImg.exists() && !destImg.exists()) srcImg.copyTo(destImg)
                 }
 
+                val createdAt = obj.optLong("createdAt", 0L)
+                if (createdAt > 0 && repository.existsByCreatedAt(createdAt)) {
+                    idMap[oldId] = -1L // 已存在，跳过但记录占位
+                    continue
+                }
+
                 val item = ClothingItem(
                     name = obj.optString("name", "未命名"),
                     category = runCatching { ClothingCategory.valueOf(obj.getString("category")) }.getOrDefault(ClothingCategory.OTHER),
@@ -199,12 +207,15 @@ class SettingsViewModel(
                     if (destPhoto.exists()) photoPath = destPhoto.absolutePath
                 }
 
+                val date = obj.getLong("date")
+                if (repository.outfitExistsByDate(date)) continue
+
                 val itemIdsArr = obj.optJSONArray("itemIds") ?: JSONArray()
                 val newItemIds = (0 until itemIdsArr.length())
-                    .mapNotNull { idMap[itemIdsArr.getLong(it)] }
+                    .mapNotNull { idMap[itemIdsArr.getLong(it)]?.takeIf { id -> id > 0 } }
 
                 repository.importOutfit(
-                    date = obj.getLong("date"),
+                    date = date,
                     itemIds = newItemIds,
                     notes = obj.optString("notes", ""),
                     photoPath = photoPath

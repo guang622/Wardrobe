@@ -4,7 +4,13 @@
       "WebFetch(domain:www.looklog.vip)",
       "mcp__ide__executeCode",
       "WebSearch",
-      "mcp__ide__getDiagnostics"
+      "mcp__ide__getDiagnostics",
+      "Bash(powershell -Command \"\nAdd-Type -AssemblyName System.Drawing\n$src = 'D:/Student/wardrobe-master/app/src/main/res/icon/Wardrobe.png'\n$img = [System.Drawing.Image]::FromFile\\($src\\)\nWrite-Host \\('原始尺寸: ' + $img.Width + 'x' + $img.Height\\)\n$img.Dispose\\(\\)\n\")",
+      "Bash(powershell -Command \"Add-Type -AssemblyName System.Drawing; $img = [System.Drawing.Image]::FromFile\\('D:/Student/wardrobe-master/app/src/main/res/icon/Wardrobe.png'\\); Write-Host \\($img.Width.ToString\\(\\) + 'x' + $img.Height.ToString\\(\\)\\); $img.Dispose\\(\\)\")",
+      "Bash(powershell -ExecutionPolicy Bypass -File 'D:\\\\Student\\\\wardrobe-master\\\\resize_icon.ps1')",
+      "Bash(python -c \"from PIL import Image; print\\(''PIL ok''\\)\")",
+      "Bash(python:*)",
+      "Bash(grep -r Warning D:/Student/wardrobe-master/app/src/main/java --include=*.kt -l)"
     ]
   }
 }

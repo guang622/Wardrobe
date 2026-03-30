@@ -1,6 +1,7 @@
 package com.looklog.wardrobe.data.dao;
 
 import android.database.Cursor;
+import android.os.CancellationSignal;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.collection.LongSparseArray;
@@ -405,70 +406,33 @@ public final class OutfitDao_Impl implements OutfitDao {
   }
 
   @Override
-  public Flow<List<OutfitWithItems>> getRecentOutfits() {
-    final String _sql = "SELECT * FROM outfit_logs ORDER BY date DESC LIMIT 30";
-    final RoomSQLiteQuery _statement = RoomSQLiteQuery.acquire(_sql, 0);
-    return CoroutinesRoom.createFlow(__db, true, new String[] {"outfit_clothing", "clothing_items",
-        "outfit_logs"}, new Callable<List<OutfitWithItems>>() {
+  public Object countByDate(final long date, final Continuation<? super Integer> $completion) {
+    final String _sql = "SELECT COUNT(*) FROM outfit_logs WHERE date = ?";
+    final RoomSQLiteQuery _statement = RoomSQLiteQuery.acquire(_sql, 1);
+    int _argIndex = 1;
+    _statement.bindLong(_argIndex, date);
+    final CancellationSignal _cancellationSignal = DBUtil.createCancellationSignal();
+    return CoroutinesRoom.execute(__db, false, _cancellationSignal, new Callable<Integer>() {
       @Override
       @NonNull
-      public List<OutfitWithItems> call() throws Exception {
-        __db.beginTransaction();
+      public Integer call() throws Exception {
+        final Cursor _cursor = DBUtil.query(__db, _statement, false, null);
         try {
-          final Cursor _cursor = DBUtil.query(__db, _statement, true, null);
-          try {
-            final int _cursorIndexOfId = CursorUtil.getColumnIndexOrThrow(_cursor, "id");
-            final int _cursorIndexOfDate = CursorUtil.getColumnIndexOrThrow(_cursor, "date");
-            final int _cursorIndexOfNotes = CursorUtil.getColumnIndexOrThrow(_cursor, "notes");
-            final int _cursorIndexOfPhotoPath = CursorUtil.getColumnIndexOrThrow(_cursor, "photoPath");
-            final int _cursorIndexOfCreatedAt = CursorUtil.getColumnIndexOrThrow(_cursor, "createdAt");
-            final LongSparseArray<ArrayList<ClothingItem>> _collectionItems = new LongSparseArray<ArrayList<ClothingItem>>();
-            while (_cursor.moveToNext()) {
-              final long _tmpKey;
-              _tmpKey = _cursor.getLong(_cursorIndexOfId);
-              if (!_collectionItems.containsKey(_tmpKey)) {
-                _collectionItems.put(_tmpKey, new ArrayList<ClothingItem>());
-              }
-            }
-            _cursor.moveToPosition(-1);
-            __fetchRelationshipclothingItemsAscomLooklogWardrobeDataEntityClothingItem(_collectionItems);
-            final List<OutfitWithItems> _result = new ArrayList<OutfitWithItems>(_cursor.getCount());
-            while (_cursor.moveToNext()) {
-              final OutfitWithItems _item;
-              final OutfitLog _tmpOutfit;
-              final long _tmpId;
-              _tmpId = _cursor.getLong(_cursorIndexOfId);
-              final long _tmpDate;
-              _tmpDate = _cursor.getLong(_cursorIndexOfDate);
-              final String _tmpNotes;
-              _tmpNotes = _cursor.getString(_cursorIndexOfNotes);
-              final String _tmpPhotoPath;
-              _tmpPhotoPath = _cursor.getString(_cursorIndexOfPhotoPath);
-              final long _tmpCreatedAt;
-              _tmpCreatedAt = _cursor.getLong(_cursorIndexOfCreatedAt);
-              _tmpOutfit = new OutfitLog(_tmpId,_tmpDate,_tmpNotes,_tmpPhotoPath,_tmpCreatedAt);
-              final ArrayList<ClothingItem> _tmpItemsCollection;
-              final long _tmpKey_1;
-              _tmpKey_1 = _cursor.getLong(_cursorIndexOfId);
-              _tmpItemsCollection = _collectionItems.get(_tmpKey_1);
-              _item = new OutfitWithItems(_tmpOutfit,_tmpItemsCollection);
-              _result.add(_item);
-            }
-            __db.setTransactionSuccessful();
-            return _result;
-          } finally {
-            _cursor.close();
+          final Integer _result;
+          if (_cursor.moveToFirst()) {
+            final int _tmp;
+            _tmp = _cursor.getInt(0);
+            _result = _tmp;
+          } else {
+            _result = 0;
           }
+          return _result;
         } finally {
-          __db.endTransaction();
+          _cursor.close();
+          _statement.release();
         }
       }
-
-      @Override
-      protected void finalize() {
-        _statement.release();
-      }
-    });
+    }, $completion);
   }
 
   @Override

@@ -21,7 +21,7 @@ class OutfitViewModel(private val repository: WardrobeRepository) : ViewModel() 
     val allItems: StateFlow<List<ClothingItem>> = repository.getAllItems()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val recentOutfits: StateFlow<List<OutfitWithItems>> = repository.getRecentOutfits()
+    val allOutfits: StateFlow<List<OutfitWithItems>> = repository.getAllOutfitsWithItems()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     // 真实今天的记录，控制「今日空记录」入口的显示

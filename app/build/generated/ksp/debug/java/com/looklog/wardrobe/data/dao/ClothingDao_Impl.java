@@ -1,6 +1,7 @@
 package com.looklog.wardrobe.data.dao;
 
 import android.database.Cursor;
+import android.os.CancellationSignal;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.room.CoroutinesRoom;
@@ -454,6 +455,37 @@ public final class ClothingDao_Impl implements ClothingDao {
   }
 
   @Override
+  public Object countByCreatedAt(final long createdAt,
+      final Continuation<? super Integer> $completion) {
+    final String _sql = "SELECT COUNT(*) FROM clothing_items WHERE createdAt = ?";
+    final RoomSQLiteQuery _statement = RoomSQLiteQuery.acquire(_sql, 1);
+    int _argIndex = 1;
+    _statement.bindLong(_argIndex, createdAt);
+    final CancellationSignal _cancellationSignal = DBUtil.createCancellationSignal();
+    return CoroutinesRoom.execute(__db, false, _cancellationSignal, new Callable<Integer>() {
+      @Override
+      @NonNull
+      public Integer call() throws Exception {
+        final Cursor _cursor = DBUtil.query(__db, _statement, false, null);
+        try {
+          final Integer _result;
+          if (_cursor.moveToFirst()) {
+            final int _tmp;
+            _tmp = _cursor.getInt(0);
+            _result = _tmp;
+          } else {
+            _result = 0;
+          }
+          return _result;
+        } finally {
+          _cursor.close();
+          _statement.release();
+        }
+      }
+    }, $completion);
+  }
+
+  @Override
   public Flow<Integer> getTotalCount() {
     final String _sql = "SELECT COUNT(*) FROM clothing_items";
     final RoomSQLiteQuery _statement = RoomSQLiteQuery.acquire(_sql, 0);
@@ -625,7 +657,7 @@ public final class ClothingDao_Impl implements ClothingDao {
 
   @Override
   public Flow<List<ClothingItem>> getLeastWorn() {
-    final String _sql = "SELECT * FROM clothing_items WHERE wearCount > 0 ORDER BY wearCount ASC LIMIT 5";
+    final String _sql = "SELECT * FROM clothing_items ORDER BY wearCount ASC LIMIT 5";
     final RoomSQLiteQuery _statement = RoomSQLiteQuery.acquire(_sql, 0);
     return CoroutinesRoom.createFlow(__db, false, new String[] {"clothing_items"}, new Callable<List<ClothingItem>>() {
       @Override

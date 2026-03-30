@@ -17,10 +17,6 @@ interface OutfitDao {
     @Query("SELECT * FROM outfit_logs WHERE date = :date LIMIT 1")
     fun getOutfitByDate(date: Long): Flow<OutfitWithItems?>
 
-    @Transaction
-    @Query("SELECT * FROM outfit_logs ORDER BY date DESC LIMIT 30")
-    fun getRecentOutfits(): Flow<List<OutfitWithItems>>
-
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertOutfit(outfit: OutfitLog): Long
 
@@ -38,6 +34,9 @@ interface OutfitDao {
 
     @Query("DELETE FROM outfit_logs WHERE id = :outfitId")
     suspend fun deleteOutfit(outfitId: Long)
+
+    @Query("SELECT COUNT(*) FROM outfit_logs WHERE date = :date")
+    suspend fun countByDate(date: Long): Int
 
     @Query("SELECT COUNT(*) FROM outfit_logs")
     fun getTotalOutfitDays(): Flow<Int>

@@ -96,6 +96,7 @@ class WardrobeViewModel(private val repository: WardrobeRepository) : ViewModel(
         runCatching { java.io.File(item.originalImagePath).delete() }
     }
 
+
     private val _selectedIds = MutableStateFlow<Set<Long>>(emptySet())
     val selectedIds: StateFlow<Set<Long>> = _selectedIds.asStateFlow()
 
@@ -154,6 +155,7 @@ class WardrobeViewModel(private val repository: WardrobeRepository) : ViewModel(
                                     notes = ""
                                 )
                             )
+                            runCatching { File(rawPath).delete() }
                         } catch (_: Exception) {}
                         done++
                         _batchProgress.value = BatchImportProgress(done, paths.size)

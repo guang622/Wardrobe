@@ -183,28 +183,7 @@ fun WardrobeScreen(
             .fillMaxSize()
             .nestedScroll(scrollBehavior.nestedScrollConnection)
     ) {
-        if (items.isEmpty()) {
-            Column(
-                modifier = Modifier.fillMaxSize()
-            ) {
-                Spacer(Modifier.statusBarsPadding().height(56.dp))
-                StatsBar(allItems = allItems)
-                CategoryTabs(
-                    selectedCategory = selectedCat,
-                    onCategorySelected = { viewModel.selectCategory(it) }
-                )
-                SeasonTabs(
-                    selectedSeason = selectedSeason,
-                    onSeasonSelected = { viewModel.selectSeason(it) }
-                )
-                EmptyWardrobe(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                )
-            }
-        } else {
-            LazyVerticalGrid(
+        LazyVerticalGrid(
                 columns = GridCells.Fixed(2),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 88.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -215,34 +194,39 @@ fun WardrobeScreen(
                     Spacer(Modifier.statusBarsPadding().height(56.dp))
                 }
                 item(span = { GridItemSpan(2) }) {
-                    StatsBar(allItems = allItems)
+                    Column {
+                        StatsBar(allItems = allItems)
+                        CategoryTabs(
+                            selectedCategory = selectedCat,
+                            onCategorySelected = { viewModel.selectCategory(it) }
+                        )
+                        SeasonTabs(
+                            selectedSeason = selectedSeason,
+                            onSeasonSelected = { viewModel.selectSeason(it) }
+                        )
+                    }
                 }
-                item(span = { GridItemSpan(2) }) {
-                    CategoryTabs(
-                        selectedCategory = selectedCat,
-                        onCategorySelected = { viewModel.selectCategory(it) }
-                    )
-                }
-                item(span = { GridItemSpan(2) }) {
-                    SeasonTabs(
-                        selectedSeason = selectedSeason,
-                        onSeasonSelected = { viewModel.selectSeason(it) }
-                    )
-                }
-                items(items, key = { it.id }) { item ->
-                    WardrobeItemCard(
-                        item = item,
-                        onClick = {
-                            if (isSelecting) viewModel.toggleSelection(item.id)
-                            else onItemClick(item.id)
-                        },
-                        onLongClick = { viewModel.toggleSelection(item.id) },
-                        isSelected = item.id in selectedIds,
-                        onIncrementWear = { if (!isSelecting) viewModel.incrementWear(item.id) }
-                    )
+                if (items.isEmpty()) {
+                    item(span = { GridItemSpan(2) }) {
+                        EmptyWardrobe(
+                            modifier = Modifier.fillMaxWidth().height(300.dp)
+                        )
+                    }
+                } else {
+                    items(items, key = { it.id }) { item ->
+                        WardrobeItemCard(
+                            item = item,
+                            onClick = {
+                                if (isSelecting) viewModel.toggleSelection(item.id)
+                                else onItemClick(item.id)
+                            },
+                            onLongClick = { viewModel.toggleSelection(item.id) },
+                            isSelected = item.id in selectedIds,
+                            onIncrementWear = { if (!isSelecting) viewModel.incrementWear(item.id) }
+                        )
+                    }
                 }
             }
-        }
 
         // 浮动 TopAppBar
         if (showSearch) {
@@ -514,7 +498,7 @@ fun WardrobeItemCard(item: ClothingItem, onClick: () -> Unit, onLongClick: () ->
                     .background(if (isSelected) Color(0xFFE8F5E9) else Gray100)
             ) {
                 AsyncImage(
-                    model = File(item.imagePath),
+                    model = item.imagePath,
                     contentDescription = item.name,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
@@ -539,21 +523,16 @@ fun WardrobeItemCard(item: ClothingItem, onClick: () -> Unit, onLongClick: () ->
                 verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 // 第一行：单次成本（主要信息）
-                if (item.wearCount > 0 && item.price > 0) {
-                    Text(
-                        text = "¥${"%.2f".format(item.costPerWear)}/次",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color(0xFF1A73E8)
-                    )
-                } else if (item.price > 0) {
-                    Text(
-                        text = "¥${"%.2f".format(item.price)}",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color(0xFF1A73E8)
-                    )
-                }
+                Text(
+                    text = when {
+                        item.wearCount > 0 && item.price > 0 -> "¥${"%.2f".format(item.costPerWear)}/次"
+                        item.price > 0 -> "¥${"%.2f".format(item.price)}"
+                        else -> "—"
+                    },
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (item.price > 0) Color(0xFF1A73E8) else Gray400
+                )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -563,14 +542,12 @@ fun WardrobeItemCard(item: ClothingItem, onClick: () -> Unit, onLongClick: () ->
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        if (item.price > 0) {
-                            Text(
-                                text = "¥${"%.2f".format(item.price)}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = Gray500
-                            )
-                            Text("·", style = MaterialTheme.typography.labelSmall, color = Gray400)
-                        }
+                        Text(
+                            text = if (item.price > 0) "¥${"%.2f".format(item.price)}" else "—",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Gray500
+                        )
+                        Text("·", style = MaterialTheme.typography.labelSmall, color = Gray400)
                         Text(
                             text = "已穿 ${item.wearCount} 次",
                             style = MaterialTheme.typography.labelSmall,
