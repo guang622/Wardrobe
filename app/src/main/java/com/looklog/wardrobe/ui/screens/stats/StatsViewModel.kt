@@ -11,9 +11,8 @@ import com.looklog.wardrobe.data.entity.ClothingCategory
 import com.looklog.wardrobe.data.entity.ClothingItem
 import com.looklog.wardrobe.data.entity.OutfitWithItems
 import kotlinx.coroutines.flow.*
-import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
-import java.util.Locale
 
 data class StatsUiState(
     val totalItems: Int = 0,
@@ -65,13 +64,19 @@ class StatsViewModel(private val repository: WardrobeRepository) : ViewModel() {
     val uiState: StateFlow<StatsUiState> = combine(counters, lists, allOutfits) { c, l, outfits ->
         val breakdown = l.allItems.groupBy { it.category }.mapValues { it.value.size }
         val avgCostPerWear = if (c.totalWears > 0) c.totalValue / c.totalWears else 0.0
-        val monthFmt = SimpleDateFormat("yyyy年M月", Locale.CHINESE)
         val monthlyOutfits = outfits
-            .groupBy { monthFmt.format(Date(it.outfit.date)) }
+            .groupBy { outfit ->
+                Calendar.getInstance().apply { time = Date(outfit.outfit.date) }.let { calendar ->
+                    calendar.get(Calendar.YEAR) * 12 + calendar.get(Calendar.MONTH)
+                }
+            }
             .entries
             .sortedBy { it.key }
             .takeLast(6)
-            .map { Pair(it.key.removePrefix(it.key.substringBefore("年") + "年"), it.value.size) }
+            .map { entry ->
+                val month = entry.key % 12 + 1
+                Pair("${month}月", entry.value.size)
+            }
 
         val wornIds = outfits
             .filter { it.outfit.date >= System.currentTimeMillis() - 90L * 24 * 60 * 60 * 1000 }

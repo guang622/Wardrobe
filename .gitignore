@@ -1,0 +1,13 @@
+# Signing
+keystore.properties
+*.keystore
+*.jks
+
+# Gradle
+.gradle/
+build/
+local.properties
+
+# IDE
+.idea/
+*.iml

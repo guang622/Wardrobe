@@ -11,6 +11,7 @@ import com.looklog.wardrobe.data.entity.ClothingItem
 import com.looklog.wardrobe.data.entity.OutfitWithItems
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import java.io.File
 import java.util.Calendar
 
 class OutfitViewModel(private val repository: WardrobeRepository) : ViewModel() {
@@ -75,7 +76,11 @@ class OutfitViewModel(private val repository: WardrobeRepository) : ViewModel() 
         val photo = _outfitPhotoPath.value
         val editing = _editingOutfit.value
         if (editing != null) {
+            val oldPhoto = editing.outfit.photoPath
             repository.updateOutfit(editing.outfit.id, ids, editing.items.map { it.id }, notes, photo, editing.outfit.date)
+            if (oldPhoto.isNotBlank() && oldPhoto != photo) {
+                runCatching { File(oldPhoto).delete() }
+            }
             _editingOutfit.value = null
         } else {
             val date = _selectedDate.value
@@ -92,6 +97,9 @@ class OutfitViewModel(private val repository: WardrobeRepository) : ViewModel() 
 
     fun deleteOutfit(outfit: OutfitWithItems) = viewModelScope.launch {
         repository.deleteOutfit(outfit.outfit.id, outfit.items.map { it.id })
+        if (outfit.outfit.photoPath.isNotBlank()) {
+            runCatching { File(outfit.outfit.photoPath).delete() }
+        }
     }
 
     private fun todayMillis() = dayStart(System.currentTimeMillis())
